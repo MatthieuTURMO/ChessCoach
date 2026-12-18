@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
+import { useChesscomStore } from '../stores/chesscomStore';
 import { startAutosave, useSaveStatus } from '../stores/library';
 import { Button } from './components/Button';
 import { BoardScreen } from './screens/BoardScreen';
+import { ChesscomScreen } from './screens/ChesscomScreen';
 import { Home } from './screens/Home';
 import { SetupScreen } from './screens/SetupScreen';
 
 export function App() {
-  const [screen, setScreen] = useState<'home' | 'board' | 'setup'>('home');
+  const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom'>('home');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const saveFailed = useSaveStatus((s) => s.failed);
+  const chesscomUser = useChesscomStore((s) => s.username);
   useEffect(startAutosave, []);
   const openBoard = () => setScreen('board');
 
@@ -25,6 +28,9 @@ export function App() {
         <h1 className="mr-auto text-lg font-semibold">
           <span aria-hidden>♞</span> ChessCoach
         </h1>
+        {screen === 'board' && chesscomUser && (
+          <Button onClick={() => setScreen('chesscom')}>{t('chesscomShort')}</Button>
+        )}
         {screen !== 'home' && <Button onClick={() => setScreen('home')}>{t('home')}</Button>}
         <Button onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>
           <span aria-hidden>{theme === 'dark' ? '☀\uFE0E' : '☾'}</span>
@@ -33,7 +39,14 @@ export function App() {
       {saveFailed && (
         <p role="alert" className="bg-danger/15 px-4 py-2 text-sm text-danger">{t('saveFailed')}</p>
       )}
-      {screen === 'home' && <Home onOpenBoard={openBoard} onOpenSetup={() => setScreen('setup')} />}
+      {screen === 'home' && (
+        <Home
+          onOpenBoard={openBoard}
+          onOpenSetup={() => setScreen('setup')}
+          onOpenChesscom={() => setScreen('chesscom')}
+        />
+      )}
+      {screen === 'chesscom' && <ChesscomScreen onOpenBoard={openBoard} />}
       {screen === 'board' && <BoardScreen />}
       {screen === 'setup' && <SetupScreen onOpenBoard={openBoard} />}
     </div>

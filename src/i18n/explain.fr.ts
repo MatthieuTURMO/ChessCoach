@@ -23,6 +23,8 @@ const the = (piece: Piece) => `${bare(piece)} ${piece.square}`;
 const bare = ({ role }: Pick<Piece, 'role'>) =>
   `${NAMES[role].feminine ? 'la' : 'le'} ${NAMES[role].one}`;
 const agree = (piece: Piece, word: string) => (feminine(piece) ? `${word}e` : word);
+const seconds = (value: number) =>
+  `${value.toLocaleString('fr', { maximumFractionDigits: value < 10 ? 1 : 0 })} s`;
 const join = (parts: string[]) =>
   parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}`;
 
@@ -212,6 +214,10 @@ export function describeFact(fact: Fact, about: About, context: FactContext): st
       return `${played} laisse un pion arriéré en ${fact.square}, difficile à avancer et à défendre.`;
     case 'passedPawnAllowed':
       return `${played} donne à l’adversaire un pion passé en ${fact.square}.`;
+    case 'rushed':
+      return `Coup joué en ${seconds(fact.seconds)} : vérifie d’abord les prises et les menaces adverses.`;
+    case 'timeTrouble':
+      return `Il ne restait que ${seconds(fact.seconds)} à la pendule : le manque de temps a pu jouer.`;
     case 'unclear':
       return `Aucune raison simple ne ressort de l’analyse : compare la suite après ${played} et celle après ${localizeSan(context.best, 'fr')}.`;
   }

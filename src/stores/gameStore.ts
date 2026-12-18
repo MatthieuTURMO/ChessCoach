@@ -18,6 +18,7 @@ import { scoreToCp } from '../engine/score';
 import { UciEngine } from '../engine/UciEngine';
 import { createWorkerTransport } from '../engine/workerTransport';
 import { useBoardStore } from './boardStore';
+import type { Session } from './boardStore';
 
 export type { Game, GameMode, GameSetup };
 
@@ -30,7 +31,12 @@ interface GameState {
   /** `fen` : position de départ, par défaut celle du début de partie. */
   start(setup: GameSetup, fen?: string): void;
   /** Ouvre un arbre sans robot : échiquier libre ou partie importée. */
-  openBoard(kind: Exclude<BoardKind, 'bot'>, tree: GameTree, orientation?: Color): void;
+  openBoard(
+    kind: Exclude<BoardKind, 'bot'>,
+    tree: GameTree,
+    orientation?: Color,
+    session?: Session,
+  ): void;
   /** Reprend une partie enregistrée, déjà chargée dans boardStore. */
   resume(game: Game | null): void;
   playMove(uci: string): void;
@@ -213,10 +219,10 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
         if (turnOf(tree.initialFen) !== playerColor) void requestBotMove(tree.rootId);
       },
 
-      openBoard(kind, tree, orientation = 'white') {
+      openBoard(kind, tree, orientation = 'white', session) {
         renewRequest();
         clearTimeout(flagTimer);
-        board().open({ kind, tree, orientation });
+        board().open({ kind, tree, orientation, session });
         set({ game: null, botStatus: 'idle', drawPending: false });
       },
 

@@ -9,9 +9,10 @@ import { SavedGames } from '../panels/SavedGames';
 interface Props {
   onOpenBoard(): void;
   onOpenSetup(): void;
+  onOpenChesscom(): void;
 }
 
-export function Home({ onOpenBoard, onOpenSetup }: Props) {
+export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom }: Props) {
   const start = useGameStore((s) => s.start);
   const openBoard = useGameStore((s) => s.openBoard);
 
@@ -29,6 +30,11 @@ export function Home({ onOpenBoard, onOpenSetup }: Props) {
       </section>
 
       <div className="space-y-5">
+        <section className="rounded-xl border border-line bg-panel p-5">
+          <h2 className="font-semibold">{t('chesscomGames')}</h2>
+          <p className="mb-3 text-sm text-muted">{t('chesscomHint')}</p>
+          <Button onClick={onOpenChesscom}>{t('chesscomOpen')}</Button>
+        </section>
         <SavedGames onOpenBoard={onOpenBoard} />
         <section className="rounded-xl border border-line bg-panel p-5">
           <h2 className="font-semibold">{t('freeBoard')}</h2>

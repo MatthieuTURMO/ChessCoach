@@ -8,10 +8,12 @@ interface Props {
   name: string;
   color: Color;
   clock: Clock | null;
+  /** Temps restant enregistré dans une partie importée. */
+  leftMs?: number;
   thinking: boolean;
 }
 
-export function PlayerBar({ name, color, clock, thinking }: Props) {
+export function PlayerBar({ name, color, clock, leftMs, thinking }: Props) {
   return (
     <div className="flex h-11 items-center gap-2 text-sm">
       <span
@@ -21,6 +23,14 @@ export function PlayerBar({ name, color, clock, thinking }: Props) {
       />
       <span className="truncate font-medium">{name}</span>
       {thinking && <span className="text-muted">{t('thinking')}</span>}
+      {leftMs !== undefined && (
+        <time
+          data-testid={`clock-${color}`}
+          className="ml-auto rounded-md bg-raised px-3 py-1 text-base font-semibold tabular-nums"
+        >
+          {formatClock(leftMs)}
+        </time>
+      )}
       {clock && <ClockFace clock={clock} color={color} />}
     </div>
   );

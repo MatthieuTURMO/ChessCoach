@@ -21,6 +21,7 @@ const ENDGAME: ReadonlySet<Motif> = new Set<Motif>([
 ]);
 
 function themeOf(motif: Motif, fenBefore: string): Theme {
+  if (motif === 'rushed' || motif === 'timeTrouble') return 'time';
   if (ENDGAME.has(motif)) return 'endgame';
   if (!POSITIONAL.has(motif)) return 'tactics';
   const phase = phaseOf(positionFromFen(fenBefore));
@@ -160,6 +161,13 @@ function strengthFacts(input: ExplanationInput, { played }: Lines): Fact[] {
   return facts;
 }
 
+/** Le temps n'explique pas la faute, mais son contexte : toujours en dernier. */
+function timeFacts({ time }: ExplanationInput): Fact[] {
+  if (time?.rushed) return [{ motif: 'rushed', seconds: time.spentMs / 1000 }];
+  if (time?.trouble) return [{ motif: 'timeTrouble', seconds: (time.leftMs + time.spentMs) / 1000 }];
+  return [];
+}
+
 export function explainMove(input: ExplanationInput): Explanation {
   const lines = linesOf(input);
   const max = EXPLANATION.maxReasons;
@@ -170,6 +178,7 @@ export function explainMove(input: ExplanationInput): Explanation {
     const improvements = improvementFacts(lines.best, score, lines.played, input.previous).slice(0, max);
     const isKnown = mistakes.length + improvements.length > 0;
     groups.push(['mistake', isKnown ? mistakes : [{ motif: 'unclear' }]], ['improvement', improvements]);
+    groups.push(['mistake', timeFacts(input)]);
   } else {
     groups.push(['strength', strengthFacts(input, lines).slice(0, max)]);
   }

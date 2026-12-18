@@ -153,6 +153,8 @@ export async function deleteSavedGame(id: string): Promise<void> {
   }
   known.delete(id);
   await db.games.delete(id);
+  // Une partie Chess.com reste dans sa liste, avec son rapport.
+  if (!id.startsWith('chesscom:')) await db.reports.delete(id);
 }
 
 /** Enregistre plusieurs parties importées, la première du fichier en tête de liste. */

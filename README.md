@@ -2,8 +2,8 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 5** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
-variantes, import et export PGN).
+État : **phase 6** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
+variantes, import et export PGN, parties Chess.com et rapport de partie).
 
 ## Lancer
 
@@ -47,6 +47,28 @@ ce n'est pas forcément la raison exacte de l'évaluation.
 - Phrases : `src/i18n/explain.fr.ts`
 - Autre source d'explications : implémenter `ExplanationProvider` (`src/explain/types.ts`)
 
+## Parties Chess.com
+
+Sur l'accueil, « Voir mes parties » demande le pseudo, puis télécharge les derniers mois depuis
+l'API publique de Chess.com (parties terminées uniquement). « Synchroniser » ne reprend que les
+mois qui ont pu changer ; « Charger un mois plus ancien » remonte le temps. Les requêtes partent
+une par une, avec une pause et de nouveaux essais en cas de limite de débit.
+
+- Seuls le pseudo et les mois demandés sont envoyés. Les parties restent dans IndexedDB.
+- Chess.com ne permet pas de télécharger une partie par son lien : l'application la cherche dans
+  les archives du joueur.
+- L'API répond 403 à certains navigateurs automatisés (protection Cloudflare) ; un navigateur
+  normal n'est pas concerné.
+- Réglages : `src/config/chesscom.ts`
+
+## Rapport de partie
+
+L'onglet « Rapport » analyse tous les coups avec plusieurs moteurs en parallèle (un quart des
+cœurs, quatre au plus). La file d'attente est perdue si la page est fermée, mais les positions
+déjà évaluées restent en cache. Seuils des moments décisifs et de la gestion du temps :
+`src/config/report.ts`. La précision suit la formule de Lichess ; elle diffère donc de celle
+de Chess.com.
+
 ## Parties enregistrées
 
 Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
@@ -62,11 +84,13 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/domain/` : règles, arbre de coups, PGN, pendule et résultats, en TypeScript pur
 - `src/analysis/` : file d'analyses, probabilité de gain et classification
 - `src/explain/` : motifs tactiques, constats positionnels et choix des raisons
+- `src/chesscom/` : client de l'API, lecture des réponses et filtres
+- `src/report/` : précision, moments décisifs et temps par coup
 - `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
   `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
-  `library` pour l'enregistrement)
+  `library` pour l'enregistrement, `chesscomStore` et `reportStore` pour les parties importées)
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`

@@ -33,6 +33,8 @@ interface AnalysisState {
   follow(target: AnalysisTarget): void;
   stop(): void;
   retry(): void;
+  /** Ajoute des évaluations calculées ailleurs, sans remplacer les plus profondes. */
+  remember(evals: EvalsByPosition): void;
   setShowBar(showBar: boolean): void;
   setBestMoves(count: BestMovesCount): void;
 }
@@ -132,6 +134,16 @@ export function createAnalysisStore(queue: Pick<AnalysisQueue, 'analyze'>) {
       retry() {
         set({ failed: false });
         if (lastTarget) get().follow(lastTarget);
+      },
+      remember(added) {
+        set(({ evals }) => {
+          const merged: Record<string, PositionEval> = { ...evals };
+          for (const [key, evaluation] of Object.entries(added)) {
+            const known = merged[key];
+            if (!known || known.depth < evaluation.depth) merged[key] = evaluation;
+          }
+          return { evals: merged };
+        });
       },
       setShowBar: (showBar) => set({ showBar }),
       setBestMoves: (bestMoves) => set({ bestMoves }),

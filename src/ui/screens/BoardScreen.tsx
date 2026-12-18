@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { engineArrows, toArrow } from '../../analysis/arrows';
 import { classifyTree } from '../../analysis/classify';
 import { levelById } from '../../config/levels';
-import { gameStatus } from '../../domain/chess/position';
+import { gameStatus, turnOf } from '../../domain/chess/position';
 import type { Color } from '../../domain/chess/position';
-import type { Shape } from '../../domain/tree/types';
+import type { NodeId, Shape } from '../../domain/tree/types';
 import { getNode, pathTo } from '../../domain/tree/tree';
 import { locale, t } from '../../i18n';
 import { useBoardStore } from '../../stores/boardStore';
@@ -15,6 +15,7 @@ import { EvalBar } from '../board/EvalBar';
 import { PlayerBar } from '../board/PlayerBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
+import { useChesscomStore } from '../../stores/chesscomStore';
 import { usePreviewStore } from '../../stores/previewStore';
 import { EnginePanel } from '../panels/EnginePanel';
 import { GameActions } from '../panels/GameActions';
@@ -22,6 +23,7 @@ import { Hint, useHint } from '../panels/Hint';
 import { MoveFeedback } from '../panels/MoveFeedback';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
+import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
@@ -75,8 +77,27 @@ export function BoardScreen() {
     closePreview();
     action();
   };
+  const select = (id: NodeId) => leavePreview(() => board.goTo(id))();
+  const hasReport = board.kind === 'import' || Boolean(game?.result);
+  useStoredReport(board.session.id, tree, hasReport);
+  const [tab, setTab] = useState<'moves' | 'report'>('moves');
+  const showReport = hasReport && tab === 'report';
+  const username = useChesscomStore((s) => s.username)?.toLowerCase();
+  const isUser = (name: string | undefined) => Boolean(username) && name?.toLowerCase() === username;
+  const mySide: Color =
+    game?.playerColor ??
+    (isUser(tree.headers['White'])
+      ? 'white'
+      : isUser(tree.headers['Black'])
+        ? 'black'
+        : orientation);
   const atStart = node.parentId === null;
   const atEnd = node.children.length === 0;
+
+  /** Horloge enregistrée au moment affiché. */
+  const leftMs = (color: Color) =>
+    pathTo(tree, currentId).findLast((n) => n.clockMs !== undefined && turnOf(n.fen) !== color)
+      ?.clockMs;
 
   const player = (color: Color) => {
     if (!game) {
@@ -85,6 +106,7 @@ export function BoardScreen() {
       if (!name) return null;
       return (
         <PlayerBar
+          leftMs={leftMs(color)}
           color={color}
           name={elo && elo !== '?' ? `${name} (${elo})` : name}
           clock={null}
@@ -161,7 +183,24 @@ export function BoardScreen() {
       <aside className="flex flex-col rounded-xl border border-line bg-panel lg:h-[min(calc(100dvh-6rem),52rem)]">
         {analyzed && <EnginePanel fen={shown.fen} evaluation={evaluation} />}
         <div className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
-          <h2 className="mr-auto text-sm font-semibold">{t('moves')}</h2>
+          {hasReport ? (
+            <div role="tablist" className="mr-auto -ml-2 flex gap-1 text-sm font-semibold">
+              {(['moves', 'report'] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === name}
+                  onClick={() => setTab(name)}
+                  className={`rounded-md px-3 py-1.5 ${tab === name ? 'bg-raised' : 'text-muted hover:text-ink'}`}
+                >
+                  {t(name)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2 className="mr-auto text-sm font-semibold">{t('moves')}</h2>
+          )}
           {analyzed && (
             <>
               <Button onClick={undoEdit} disabled={board.past.length === 0} aria-label={t('undoEdit')} title={`${t('undoEdit')} (Ctrl+Z)`} className="py-1">↶</Button>
@@ -169,8 +208,12 @@ export function BoardScreen() {
             </>
           )}
         </div>
-        <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={(id) => leavePreview(() => board.goTo(id))()} />
-        {analyzed && (
+        {showReport ? (
+          <ReportPanel id={board.session.id} tree={tree} side={mySide} onSelect={select} />
+        ) : (
+          <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={select} />
+        )}
+        {analyzed && !showReport && (
           <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
         )}
         <div className="mt-auto space-y-2 border-t border-line p-3">

@@ -1,6 +1,7 @@
 import type { MoveVerdict } from '../analysis/classify';
 import type { PositionEval } from '../analysis/evaluation';
 import type { Role, SquareName } from '../domain/chess/position';
+import type { MoveTime } from '../report/time';
 
 export type Theme = 'tactics' | 'positional' | 'opening' | 'endgame' | 'time';
 
@@ -78,6 +79,8 @@ export type Fact =
   | { motif: 'isolatedPawn'; square: SquareName }
   | { motif: 'backwardPawn'; square: SquareName }
   | { motif: 'passedPawnAllowed'; square: SquareName }
+  | { motif: 'rushed'; seconds: number }
+  | { motif: 'timeTrouble'; seconds: number }
   | { motif: 'unclear' };
 
 export type Motif = Fact['motif'];
@@ -106,6 +109,8 @@ export interface ExplanationInput {
   after: PositionEval;
   /** Coup précédent, pour ne pas prendre une reprise pour un gain. */
   previous: { fen: string; uci: string } | null;
+  /** Temps du coup, si la partie a des horloges. */
+  time?: MoveTime | null;
   verdict: MoveVerdict;
 }
 

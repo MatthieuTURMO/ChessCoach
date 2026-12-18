@@ -49,6 +49,12 @@ export class AnalysisQueue {
     this.#cache = cache;
   }
 
+  /** Libère le moteur ; il serait recréé à la prochaine analyse. */
+  dispose(): void {
+    this.#engine?.dispose();
+    this.#engine = null;
+  }
+
   async analyze(request: AnalysisRequest): Promise<PositionEval> {
     const { fen, limits, signal } = request;
     signal.throwIfAborted();
