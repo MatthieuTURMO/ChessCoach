@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { t } from '../i18n';
+import { startAutosave, useSaveStatus } from '../stores/library';
 import { Button } from './components/Button';
 import { BoardScreen } from './screens/BoardScreen';
 import { Home } from './screens/Home';
+import { SetupScreen } from './screens/SetupScreen';
 
 export function App() {
-  const [screen, setScreen] = useState<'home' | 'board'>('home');
+  const [screen, setScreen] = useState<'home' | 'board' | 'setup'>('home');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const saveFailed = useSaveStatus((s) => s.failed);
+  useEffect(startAutosave, []);
+  const openBoard = () => setScreen('board');
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -20,12 +25,17 @@ export function App() {
         <h1 className="mr-auto text-lg font-semibold">
           <span aria-hidden>♞</span> ChessCoach
         </h1>
-        {screen === 'board' && <Button onClick={() => setScreen('home')}>{t('home')}</Button>}
+        {screen !== 'home' && <Button onClick={() => setScreen('home')}>{t('home')}</Button>}
         <Button onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>
           <span aria-hidden>{theme === 'dark' ? '☀\uFE0E' : '☾'}</span>
         </Button>
       </header>
-      {screen === 'home' ? <Home onOpenBoard={() => setScreen('board')} /> : <BoardScreen />}
+      {saveFailed && (
+        <p role="alert" className="bg-danger/15 px-4 py-2 text-sm text-danger">{t('saveFailed')}</p>
+      )}
+      {screen === 'home' && <Home onOpenBoard={openBoard} onOpenSetup={() => setScreen('setup')} />}
+      {screen === 'board' && <BoardScreen />}
+      {screen === 'setup' && <SetupScreen onOpenBoard={openBoard} />}
     </div>
   );
 }

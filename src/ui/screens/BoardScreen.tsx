@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { engineArrows } from '../../analysis/arrows';
 import { classifyTree } from '../../analysis/classify';
 import { levelById } from '../../config/levels';
 import { gameStatus } from '../../domain/chess/position';
 import type { Color } from '../../domain/chess/position';
+import type { Shape } from '../../domain/tree/types';
 import { getNode, pathTo } from '../../domain/tree/tree';
 import { locale, t } from '../../i18n';
 import { useBoardStore } from '../../stores/boardStore';
@@ -18,6 +19,8 @@ import { EnginePanel } from '../panels/EnginePanel';
 import { GameActions } from '../panels/GameActions';
 import { MoveFeedback } from '../panels/MoveFeedback';
 import { MoveList } from '../panels/MoveList';
+import { MoveTools } from '../panels/MoveTools';
+import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
 import { useBoardKeyboard } from '../useBoardKeyboard';
@@ -29,7 +32,8 @@ export function BoardScreen() {
   useBoardKeyboard();
   const board = useBoardStore();
   const { tree, currentId, orientation } = board;
-  const { game, botStatus, playMove } = useGameStore();
+  const { game, botStatus, playMove, undoEdit, redoEdit } = useGameStore();
+  const [playFrom, setPlayFrom] = useState(false);
   const node = getNode(tree, currentId);
   const status = useMemo(
     () => gameStatus(pathTo(tree, currentId).map((n) => n.fen)),
@@ -47,11 +51,25 @@ export function BoardScreen() {
   );
   const { bestMoves } = analysis;
   const arrows = useMemo(() => engineArrows(evaluation, bestMoves), [evaluation, bestMoves]);
+  const { draw } = board;
+  const drawOnNode = useCallback((shapes: Shape[]) => draw(currentId, shapes), [draw, currentId]);
   const atStart = node.parentId === null;
   const atEnd = node.children.length === 0;
 
   const player = (color: Color) => {
-    if (!game) return null;
+    if (!game) {
+      const name = tree.headers[color === 'white' ? 'White' : 'Black'];
+      const elo = tree.headers[color === 'white' ? 'WhiteElo' : 'BlackElo'];
+      if (!name) return null;
+      return (
+        <PlayerBar
+          color={color}
+          name={elo && elo !== '?' ? `${name} (${elo})` : name}
+          clock={null}
+          thinking={false}
+        />
+      );
+    }
     const isBot = color !== game.playerColor;
     const level = levelById(game.levelId);
     return (
@@ -79,6 +97,8 @@ export function BoardScreen() {
               orientation={orientation}
               movable={movable}
               arrows={arrows}
+              shapes={node.shapes}
+              onDraw={analyzed ? drawOnNode : null}
               onMove={playMove}
             />
           </div>
@@ -101,10 +121,21 @@ export function BoardScreen() {
         )}
       </section>
 
-      <aside className="flex h-[26rem] flex-col rounded-xl border border-line bg-panel lg:h-[min(calc(100dvh-9rem),52rem)]">
+      <aside className="flex flex-col rounded-xl border border-line bg-panel lg:h-[min(calc(100dvh-6rem),52rem)]">
         {analyzed && <EnginePanel fen={node.fen} evaluation={evaluation} />}
-        <h2 className="border-b border-line px-4 py-2.5 text-sm font-semibold">{t('moves')}</h2>
+        <div className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
+          <h2 className="mr-auto text-sm font-semibold">{t('moves')}</h2>
+          {analyzed && (
+            <>
+              <Button onClick={undoEdit} disabled={board.past.length === 0} aria-label={t('undoEdit')} title={`${t('undoEdit')} (Ctrl+Z)`} className="py-1">↶</Button>
+              <Button onClick={redoEdit} disabled={board.future.length === 0} aria-label={t('redoEdit')} title={`${t('redoEdit')} (Ctrl+Y)`} className="py-1">↷</Button>
+            </>
+          )}
+        </div>
         <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={board.goTo} />
+        {analyzed && (
+          <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
+        )}
         <div className="mt-auto space-y-2 border-t border-line p-3">
           <GameActions playing={status.kind === 'playing'} />
           {node.origin === 'user' && (
@@ -122,6 +153,7 @@ export function BoardScreen() {
           <p className="text-center text-xs text-muted">{t('keyboardHint')}</p>
         </div>
       </aside>
+      {playFrom && <PlayFromDialog fen={node.fen} onClose={() => setPlayFrom(false)} />}
     </main>
   );
 }

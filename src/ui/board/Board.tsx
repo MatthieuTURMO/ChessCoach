@@ -1,11 +1,13 @@
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Config } from '@lichess-org/chessground/config';
+import type { DrawShape } from '@lichess-org/chessground/draw';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   checkedKingSquare, legalDests, needsPromotion, turnOf,
 } from '../../domain/chess/position';
 import type { Color, PromotionRole, SquareName } from '../../domain/chess/position';
+import type { Shape } from '../../domain/tree/types';
 import type { EngineArrow } from '../../analysis/arrows';
 import { PromotionDialog } from './PromotionDialog';
 
@@ -17,6 +19,10 @@ interface Props {
   movable: Color | 'both' | null;
   /** Meilleurs coups du moteur, du premier au dernier choix. */
   arrows: readonly EngineArrow[];
+  /** Flèches et cases dessinées par l'utilisateur sur ce coup. */
+  shapes: readonly Shape[];
+  /** null : dessin désactivé. */
+  onDraw: ((shapes: Shape[]) => void) | null;
   onMove(uci: string): void;
 }
 
@@ -30,7 +36,14 @@ const ARROW_STYLES = [
   { brush: 'yellow', modifiers: { lineWidth: 5 } },
 ];
 
-export function Board({ fen, lastUci, orientation, movable, arrows, onMove }: Props) {
+const DRAW_COLORS: readonly string[] = ['green', 'red', 'yellow', 'blue'];
+
+function toShape({ orig, dest, brush = 'green' }: DrawShape): Shape {
+  const color = DRAW_COLORS.includes(brush) ? (brush as Shape['color']) : 'green';
+  return { color, from: orig, to: dest ?? orig };
+}
+
+export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDraw, onMove }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const [pending, setPending] = useState<{ from: SquareName; to: SquareName } | null>(null);
@@ -66,6 +79,8 @@ export function Board({ fen, lastUci, orientation, movable, arrows, onMove }: Pr
       animation: { duration: 180 },
       premovable: { enabled: false },
       draggable: { showGhost: true },
+      // Sinon, cliquer une pièce pour jouer effacerait les dessins enregistrés.
+      drawable: { eraseOnMovablePieceClick: false },
     });
     return () => api.current?.destroy();
   }, []);
@@ -82,6 +97,22 @@ export function Board({ fen, lastUci, orientation, movable, arrows, onMove }: Pr
       arrows.map(({ from, to }, rank) => ({ orig: from, dest: to, ...ARROW_STYLES[rank] })),
     );
   }, [arrows, config]);
+
+  useEffect(() => {
+    api.current?.set({
+      drawable: {
+        enabled: onDraw !== null,
+        onChange: (drawn) => onDraw?.(drawn.map(toShape)),
+      },
+    });
+    api.current?.setShapes(
+      shapes.map(({ from, to, color }) => ({
+        orig: from as SquareName,
+        dest: from === to ? undefined : (to as SquareName),
+        brush: color,
+      })),
+    );
+  }, [shapes, onDraw, config]);
 
   return (
     <div className="relative aspect-square w-full">

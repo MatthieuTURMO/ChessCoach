@@ -1,10 +1,13 @@
 import { INITIAL_FEN, normalizeFen, playUci, plyOf } from '../chess/position';
-import type { GameTree, MoveNode, MoveOrigin, NodeId } from './types';
+import type { GameTree, MoveNode, MoveOrigin, NodeId, Shape } from './types';
 
 // Toutes les opérations sont pures : elles renvoient un nouvel arbre et
 // partagent les nœuds inchangés avec l'ancien.
 
-export function createTree(fen: string = INITIAL_FEN): GameTree {
+export function createTree(
+  fen: string = INITIAL_FEN,
+  headers: Readonly<Record<string, string>> = {},
+): GameTree {
   const initialFen = normalizeFen(fen);
   const root: MoveNode = {
     id: 'root',
@@ -18,7 +21,7 @@ export function createTree(fen: string = INITIAL_FEN): GameTree {
     nags: [],
     shapes: [],
   };
-  return { rootId: root.id, initialFen, nodes: { root }, headers: {}, nextId: 1 };
+  return { rootId: root.id, initialFen, nodes: { root }, headers, nextId: 1 };
 }
 
 export function getNode(tree: GameTree, id: NodeId): MoveNode {
@@ -161,8 +164,43 @@ export function deleteFrom(tree: GameTree, id: NodeId): GameTree {
   return { ...tree, nodes };
 }
 
-export function setClock(tree: GameTree, id: NodeId, clockMs: number): GameTree {
-  return { ...tree, nodes: { ...tree.nodes, [id]: { ...getNode(tree, id), clockMs } } };
+function patchNode(tree: GameTree, id: NodeId, patch: Partial<MoveNode>): GameTree {
+  return { ...tree, nodes: { ...tree.nodes, [id]: { ...getNode(tree, id), ...patch } } };
+}
+
+export const setClock = (tree: GameTree, id: NodeId, clockMs: number) =>
+  patchNode(tree, id, { clockMs });
+
+export const setComment = (tree: GameTree, id: NodeId, comment: string) =>
+  patchNode(tree, id, { comment: comment || undefined });
+
+export const setShapes = (tree: GameTree, id: NodeId, shapes: readonly Shape[]) =>
+  patchNode(tree, id, { shapes });
+
+export const setHeader = (tree: GameTree, name: string, value: string): GameTree => ({
+  ...tree,
+  headers: { ...tree.headers, [name]: value },
+});
+
+/** Annotations de qualité du coup (!, ?, !!, ??, !?, ?!) : une seule à la fois. */
+const isQualityNag = (nag: number) => nag >= 1 && nag <= 6;
+
+export function toggleNag(tree: GameTree, id: NodeId, nag: number): GameTree {
+  const { nags } = getNode(tree, id);
+  if (nags.includes(nag)) return patchNode(tree, id, { nags: nags.filter((n) => n !== nag) });
+  const kept = isQualityNag(nag) ? nags.filter((n) => !isQualityNag(n)) : nags;
+  return patchNode(tree, id, { nags: [...kept, nag] });
+}
+
+/** Vrai si le coup est sur la ligne principale, du début jusqu'à lui. */
+export function isOnMainline(tree: GameTree, id: NodeId): boolean {
+  return pathTo(tree, id).every(
+    (n) => n.parentId === null || getNode(tree, n.parentId).children[0] === n.id,
+  );
+}
+
+export function deleteAfter(tree: GameTree, id: NodeId): GameTree {
+  return getNode(tree, id).children.reduce(deleteFrom, tree);
 }
 
 /** Coups UCI de la racine au nœud, au format attendu par le moteur. */

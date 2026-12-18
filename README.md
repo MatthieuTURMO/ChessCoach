@@ -2,7 +2,7 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 3** (partie contre Stockfish, barre d'évaluation, meilleurs coups et classification des coups).
+État : **phase 4** (partie contre Stockfish, analyse des coups, éditeur de variantes, import et export PGN).
 
 ## Lancer
 
@@ -30,15 +30,24 @@ Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de rec
 Les évaluations sont conservées dans IndexedDB (base `chesscoach`). Elles ne tiennent pas compte
 de l'historique : une nulle par répétition n'est pas vue par l'analyse.
 
+## Parties enregistrées
+
+Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
+se rouvre depuis l'accueil. Une copie de secours passe par `localStorage` à la fermeture de la
+page. Rien ne quitte le navigateur : vider ses données de site efface les parties.
+
+L'import accepte un ou plusieurs PGN avec variantes, commentaires, annotations, flèches et
+pendules. Chess960 et les autres variantes du jeu sont refusées.
+
 ## Structure
 
 - `src/config/` : niveaux et cadences
-- `src/domain/` : règles, arbre de coups, pendule et résultats, en TypeScript pur
+- `src/domain/` : règles, arbre de coups, PGN, pendule et résultats, en TypeScript pur
 - `src/analysis/` : file d'analyses, probabilité de gain et classification
 - `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
-  `analysisStore` pour les évaluations)
+  `analysisStore` pour les évaluations, `library` pour l'enregistrement)
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`

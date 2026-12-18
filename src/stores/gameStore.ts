@@ -3,13 +3,15 @@ import { levelById } from '../config/levels';
 import { gameStatus, turnOf } from '../domain/chess/position';
 import type { Color } from '../domain/chess/position';
 import {
-  createClock, flaggedColor, pressClock, remainingMs, stopClock,
+  createClock, flaggedColor, pressClock, remainingMs, stopClock, thawClock,
 } from '../domain/clock/clock';
-import type { Clock, TimeControl } from '../domain/clock/clock';
+import type { Clock } from '../domain/clock/clock';
+import type { BoardKind, Game, GameMode, GameSetup } from '../domain/game/game';
 import { botAcceptsDraw, resultFromStatus, timeoutResult } from '../domain/game/result';
 import type { GameResult } from '../domain/game/result';
-import { gameLine, getNode, movesTo, pathTo } from '../domain/tree/tree';
-import type { GameTree, NodeId } from '../domain/tree/types';
+import { pgnResult } from '../domain/pgn/exportPgn';
+import { createTree, gameLine, getNode, movesTo, pathTo } from '../domain/tree/tree';
+import type { GameTree, MoveNode, NodeId } from '../domain/tree/types';
 import { BotPlayer } from '../engine/BotPlayer';
 import type { Bot } from '../engine/BotPlayer';
 import { scoreToCp } from '../engine/score';
@@ -17,26 +19,7 @@ import { UciEngine } from '../engine/UciEngine';
 import { createWorkerTransport } from '../engine/workerTransport';
 import { useBoardStore } from './boardStore';
 
-/** normal : partie officielle, sans aide. training : annulation et variantes libres. */
-export type GameMode = 'normal' | 'training';
-
-export interface GameSetup {
-  mode: GameMode;
-  playerColor: Color;
-  levelId: number;
-  /** Ignoré en entraînement : une pendule n'a pas de sens si l'on revient en arrière. */
-  timeControl: TimeControl | null;
-}
-
-export interface Game {
-  mode: GameMode;
-  playerColor: Color;
-  levelId: number;
-  clock: Clock | null;
-  /** Mode normal uniquement ; en entraînement, la fin dépend de la branche affichée. */
-  result: GameResult | null;
-  drawDeclinedPly: number | null;
-}
+export type { Game, GameMode, GameSetup };
 
 export type BotStatus = 'idle' | 'thinking' | 'error';
 
@@ -44,10 +27,17 @@ interface GameState {
   game: Game | null;
   botStatus: BotStatus;
   drawPending: boolean;
-  start(setup: GameSetup): void;
-  openFreeBoard(): void;
+  /** `fen` : position de départ, par défaut celle du début de partie. */
+  start(setup: GameSetup, fen?: string): void;
+  /** Ouvre un arbre sans robot : échiquier libre ou partie importée. */
+  openBoard(kind: Exclude<BoardKind, 'bot'>, tree: GameTree, orientation?: Color): void;
+  /** Reprend une partie enregistrée, déjà chargée dans boardStore. */
+  resume(game: Game | null): void;
   playMove(uci: string): void;
+  /** Reprend mon dernier coup et la réponse du robot (entraînement). */
   undo(): void;
+  undoEdit(): void;
+  redoEdit(): void;
   askBot(): void;
   resign(): void;
   offerDraw(): void;
@@ -72,9 +62,32 @@ export function movableSide(
   return gameStatus(fensTo(tree, currentId)).kind === 'playing' ? turn : null;
 }
 
-/** Aucune aide pendant une partie normale. */
+/** Ni aide ni modification pendant une partie normale. */
 export function canAnalyze(game: Game | null): boolean {
   return !game || game.mode === 'training' || game.result !== null;
+}
+
+/** Les coups réellement joués d'une partie terminée ou importée ne s'effacent pas. */
+export function canDelete(game: Game | null, kind: BoardKind, node: MoveNode): boolean {
+  if (node.parentId === null || !canAnalyze(game)) return false;
+  return node.origin === 'user' || kind === 'free' || (game?.mode === 'training');
+}
+
+function pgnHeaders(setup: GameSetup, date: Date): Record<string, string> {
+  const level = levelById(setup.levelId);
+  const bot = `Stockfish 19 (niveau ${level.id}, env. ${level.elo} Elo)`;
+  const control = setup.mode === 'normal' ? setup.timeControl : null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    Event: setup.mode === 'normal' ? 'ChessCoach' : 'ChessCoach, entraînement',
+    Site: 'ChessCoach',
+    Date: `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`,
+    Round: '-',
+    White: setup.playerColor === 'white' ? 'Moi' : bot,
+    Black: setup.playerColor === 'black' ? 'Moi' : bot,
+    Result: '*',
+    TimeControl: control ? `${control.initialMs / 1000}+${control.incrementMs / 1000}` : '-',
+  };
 }
 
 export function canOfferDraw(game: Game, tree: GameTree): boolean {
@@ -109,6 +122,7 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
       const clock = get().game?.clock;
       updateGame({ result, clock: clock ? stopClock(clock, now()) : null });
       set({ botStatus: 'idle', drawPending: false });
+      board().closeGame(pgnResult(result));
     }
 
     function scheduleFlagCheck(clock: Clock) {
@@ -118,7 +132,7 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
     }
 
     /** Joue un coup du joueur ou du robot à partir de `parentId`. */
-    function applyMove(parentId: NodeId, uci: string) {
+    function applyMove(parentId: NodeId, uci: string, byPlayer: boolean) {
       get().checkFlag();
       const { game } = get();
       if (!game || game.result) return;
@@ -129,6 +143,8 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
         origin: lastGameNode(tree).id === parentId ? 'game' : 'user',
         clockMs: clock?.[turnOf(parent.fen)],
         follow: currentId === parentId,
+        // La réponse du robot s'annule avec le coup du joueur, jamais seule.
+        record: byPlayer && game.mode === 'training',
       });
       if (nodeId === null) return;
       if (clock) {
@@ -161,7 +177,8 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
         );
         if (signal.aborted) return;
         set({ botStatus: 'idle' });
-        applyMove(fromId, uci);
+        // La position a pu être supprimée de l'arbre pendant la réflexion.
+        if (board().tree.nodes[fromId]) applyMove(fromId, uci, false);
       } catch (error) {
         if (signal.aborted) return;
         console.error('Robot indisponible', error);
@@ -174,10 +191,12 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
       botStatus: 'idle',
       drawPending: false,
 
-      start({ mode, playerColor, levelId, timeControl }) {
+      start(setup, fen) {
+        const { mode, playerColor, levelId, timeControl } = setup;
         renewRequest();
         clearTimeout(flagTimer);
-        board().reset(playerColor);
+        const tree = createTree(fen, pgnHeaders(setup, new Date(now())));
+        board().open({ kind: 'bot', tree, orientation: playerColor });
         bot.newGame();
         set({
           game: {
@@ -191,14 +210,25 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
           botStatus: 'idle',
           drawPending: false,
         });
-        if (playerColor === 'black') void requestBotMove(board().tree.rootId);
+        if (turnOf(tree.initialFen) !== playerColor) void requestBotMove(tree.rootId);
       },
 
-      openFreeBoard() {
+      openBoard(kind, tree, orientation = 'white') {
         renewRequest();
         clearTimeout(flagTimer);
-        board().reset('white');
+        board().open({ kind, tree, orientation });
         set({ game: null, botStatus: 'idle', drawPending: false });
+      },
+
+      resume(saved) {
+        renewRequest();
+        clearTimeout(flagTimer);
+        const clock = saved?.clock ? thawClock(saved.clock, now()) : null;
+        set({ game: saved && { ...saved, clock }, botStatus: 'idle', drawPending: false });
+        if (clock) scheduleFlagCheck(clock);
+        const { tree, currentId } = board();
+        const id = saved?.mode === 'normal' ? lastGameNode(tree).id : currentId;
+        if (getNode(tree, id).children.length === 0) get().askBot();
       },
 
       playMove(uci) {
@@ -208,25 +238,43 @@ export function createGameStore(bot: Bot, now: () => number = Date.now) {
         if (game && !game.result) {
           renewRequest();
           set({ botStatus: 'idle', drawPending: false });
-          applyMove(currentId, uci);
+          applyMove(currentId, uci, true);
           return;
         }
         // Échiquier libre, ou partie terminée : la partie jouée ne change plus.
-        const extendsLine = !game && lastGameNode(tree).id === currentId;
-        insertMove(currentId, uci, { origin: extendsLine ? 'game' : 'user', follow: true });
+        const extendsLine = board().kind === 'free' && lastGameNode(tree).id === currentId;
+        insertMove(currentId, uci, {
+          origin: extendsLine ? 'game' : 'user',
+          follow: true,
+          record: true,
+        });
       },
 
       undo() {
         const { game } = get();
         if (game?.mode !== 'training') return;
-        const { tree, currentId, removeFrom } = board();
+        const { tree, currentId, remove } = board();
         const lastOwnMove = pathTo(tree, currentId).findLast(
           (n) => n.parentId !== null && turnOf(getNode(tree, n.parentId).fen) === game.playerColor,
         );
         if (!lastOwnMove) return;
         renewRequest();
         set({ botStatus: 'idle' });
-        removeFrom(lastOwnMove.id);
+        remove(lastOwnMove.id);
+      },
+
+      undoEdit() {
+        if (!canAnalyze(get().game) || board().past.length === 0) return;
+        renewRequest();
+        set({ botStatus: 'idle' });
+        board().undoEdit();
+      },
+
+      redoEdit() {
+        if (!canAnalyze(get().game) || board().future.length === 0) return;
+        renewRequest();
+        set({ botStatus: 'idle' });
+        board().redoEdit();
       },
 
       askBot() {

@@ -1,7 +1,7 @@
 import { Chess, normalizeMove } from 'chessops/chess';
 import { chessgroundDests } from 'chessops/compat';
 import { INITIAL_FEN, makeFen, parseFen } from 'chessops/fen';
-import { makeSanAndPlay } from 'chessops/san';
+import { makeSanAndPlay, parseSan } from 'chessops/san';
 import type { Color, NormalMove, Role, SquareName } from 'chessops/types';
 import { isNormal } from 'chessops/types';
 import { makeSquare, makeUci, parseSquare, parseUci } from 'chessops/util';
@@ -61,6 +61,15 @@ export function playUci(fen: string, uci: string): PlayedMove | null {
   const normalizedUci = standardUci(pos, move);
   const san = makeSanAndPlay(pos, move);
   return { uci: normalizedUci, san, fen: makeFen(pos.toSetup()) };
+}
+
+/** Joue un coup SAN en modifiant `pos` : évite de relire une FEN à chaque coup importé. */
+export function playSanOn(pos: Chess, san: string): PlayedMove | null {
+  const move = parseSan(pos, san);
+  if (!move || !isNormal(move)) return null;
+  const uci = standardUci(pos, move);
+  const normalizedSan = makeSanAndPlay(pos, move);
+  return { uci, san: normalizedSan, fen: makeFen(pos.toSetup()) };
 }
 
 export function legalDests(fen: string): Map<SquareName, SquareName[]> {

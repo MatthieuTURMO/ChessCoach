@@ -15,7 +15,8 @@ export type LineToken = MoveToken | VariationToken;
 
 export type NotationRow =
   | { kind: 'moves'; number: number; white?: NodeId; black?: NodeId }
-  | { kind: 'variations'; lines: LineToken[][] };
+  | { kind: 'variations'; lines: LineToken[][] }
+  | { kind: 'comment'; id: NodeId };
 
 const isWhiteMove = (node: MoveNode) => node.ply % 2 === 1;
 const moveNumber = (node: MoveNode) => Math.ceil(node.ply / 2);
@@ -25,6 +26,7 @@ export function notationRows(tree: GameTree): NotationRow[] {
   const rows: NotationRow[] = [];
   let open: Extract<NotationRow, { kind: 'moves' }> | null = null;
   let parent = getNode(tree, tree.rootId);
+  if (parent.comment) rows.push({ kind: 'comment', id: parent.id });
   while (parent.children[0] !== undefined) {
     const [mainId, ...alternatives] = parent.children as [NodeId, ...NodeId[]];
     const node = getNode(tree, mainId);
@@ -36,6 +38,10 @@ export function notationRows(tree: GameTree): NotationRow[] {
       open = null;
     } else {
       rows.push({ kind: 'moves', number: moveNumber(node), black: mainId });
+    }
+    if (node.comment) {
+      rows.push({ kind: 'comment', id: mainId });
+      open = null;
     }
     if (alternatives.length > 0) {
       rows.push({ kind: 'variations', lines: alternatives.map((id) => lineTokens(tree, id)) });
@@ -62,7 +68,7 @@ function lineTokens(tree: GameTree, startId: NodeId): LineToken[] {
     for (const id of alternatives) {
       tokens.push({ kind: 'variation', tokens: lineTokens(tree, id) });
     }
-    forceNumber = alternatives.length > 0;
+    forceNumber = alternatives.length > 0 || Boolean(node.comment);
     const next = node.children[0];
     if (next === undefined) return tokens;
     node = getNode(tree, next);

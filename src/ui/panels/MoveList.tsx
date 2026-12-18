@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { localizeSan } from '../../domain/chess/san';
 import { notationRows } from '../../domain/tree/notation';
 import type { LineToken } from '../../domain/tree/notation';
@@ -6,7 +6,7 @@ import { getNode } from '../../domain/tree/tree';
 import type { GameTree, NodeId } from '../../domain/tree/types';
 import type { MoveVerdict } from '../../analysis/classify';
 import { locale, t } from '../../i18n';
-import { VERDICT_STYLES } from '../verdictStyles';
+import { NAG_STYLES, VERDICT_STYLES } from '../verdictStyles';
 
 interface Props {
   tree: GameTree;
@@ -26,8 +26,10 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
   const move = (id: NodeId, label = '') => {
     const node = getNode(tree, id);
     const current = id === currentId;
+    // Une annotation manuelle prime sur le verdict du moteur.
+    const nag = node.nags.find((n) => NAG_STYLES[n]);
     const verdict = verdicts[id];
-    const glyph = verdict && VERDICT_STYLES[verdict.kind].glyph;
+    const mark = nag ? NAG_STYLES[nag] : verdict && VERDICT_STYLES[verdict.kind];
     const color = current
       ? 'bg-accent text-on-accent'
       : node.origin === 'user'
@@ -44,22 +46,26 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
       >
         {label && <span className="mr-0.5 opacity-70">{label}</span>}
         {localizeSan(node.san, locale)}
-        {glyph && (
-          <span
-            title={t(verdict.kind)}
-            className={`ml-0.5 font-bold ${current ? '' : VERDICT_STYLES[verdict.kind].text}`}
-          >
-            {glyph}
-          </span>
+        {mark?.glyph && (
+          <span className={`ml-0.5 font-bold ${current ? '' : mark.text}`}>{mark.glyph}</span>
         )}
       </button>
     );
   };
 
+  const comment = (id: NodeId) => (
+    <span className="px-1.5 text-sm break-words text-muted italic">
+      {getNode(tree, id).comment}
+    </span>
+  );
+
   const line = (tokens: LineToken[]) =>
     tokens.map((token) =>
       token.kind === 'move' ? (
-        move(token.id, token.label)
+        <Fragment key={token.id}>
+          {move(token.id, token.label)}
+          {getNode(tree, token.id).comment && comment(token.id)}
+        </Fragment>
       ) : (
         <span key={`v${firstId(token.tokens)}`} className="text-muted">
           ({line(token.tokens)})
@@ -70,7 +76,7 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
   if (rows.length === 0) return <p className="p-4 text-sm text-muted">{t('noMoves')}</p>;
 
   return (
-    <div ref={list} className="min-h-0 flex-1 overflow-y-auto p-2" data-testid="moves">
+    <div ref={list} className="max-h-64 min-h-24 flex-1 overflow-y-auto p-2 lg:max-h-none" data-testid="moves">
       {rows.map((row) =>
         row.kind === 'moves' ? (
           <div
@@ -81,6 +87,8 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
             {row.white ? move(row.white) : <span className="px-1.5 text-muted">…</span>}
             {row.black ? move(row.black) : <span />}
           </div>
+        ) : row.kind === 'comment' ? (
+          <p key={`c${row.id}`} className="ml-10">{comment(row.id)}</p>
         ) : (
           <div
             key={`v${firstId(row.lines[0]!)}`}

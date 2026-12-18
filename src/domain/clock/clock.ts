@@ -45,6 +45,16 @@ export function stopClock(clock: Clock, now: number): Clock {
   };
 }
 
+/** Pour la sauvegarde : fige les temps, mais retient quelle pendule tournait. */
+export function freezeClock(clock: Clock, now: number): Clock {
+  return { ...stopClock(clock, now), running: clock.running };
+}
+
+/** Le temps passé application fermée n'est pas décompté. */
+export function thawClock(clock: Clock, now: number): Clock {
+  return { ...clock, since: now };
+}
+
 /** Camp tombé à zéro, s'il y en a un. */
 export function flaggedColor(clock: Clock, now: number): Color | null {
   return clock.running && remainingMs(clock, clock.running, now) <= 0 ? clock.running : null;

@@ -3,7 +3,7 @@ import { notationRows } from '../src/domain/tree/notation';
 import type { LineToken } from '../src/domain/tree/notation';
 import {
   addMove, createTree, deleteFrom, gameLine, getNode, lastGameAncestor, lineEnd, pathTo,
-  promoteToMainline, promoteVariation, siblingOf,
+  promoteToMainline, promoteVariation, setComment, siblingOf,
 } from '../src/domain/tree/tree';
 import type { GameTree, MoveOrigin, NodeId } from '../src/domain/tree/types';
 
@@ -96,7 +96,9 @@ describe('notation', () => {
       .join(' ');
   const render = (tree: GameTree) => notationRows(tree).map((r) => r.kind === 'moves'
     ? `${r.number} ${r.white ? getNode(tree, r.white).san : '…'} ${r.black ? getNode(tree, r.black).san : '…'}`
-    : r.lines.map((l) => text(tree, l)).join(' | '));
+    : r.kind === 'comment'
+      ? `{${getNode(tree, r.id).comment}}`
+      : r.lines.map((l) => text(tree, l)).join(' | '));
 
   it('intercale les variantes imbriquées', () => {
     expect(render(sample().tree)).toEqual([
@@ -108,6 +110,11 @@ describe('notation', () => {
     expect(render(addMove(tree, 'root', 'd2d4', 'user')!.tree)).toEqual([
       '1 e4 …', '1.d4', '1 … e5',
     ]);
+  });
+  it('coupe la ligne après un commentaire', () => {
+    const { tree, id } = play(createTree(), 'root', 'e2e4', 'game');
+    const commented = setComment(play(tree, id, 'e7e5', 'game').tree, id, 'Au centre');
+    expect(render(setComment(commented, 'root', 'Début'))).toEqual(['{Début}', '1 e4 …', '{Au centre}', '1 … e5']);
   });
   it('gère un départ aux Noirs', () => {
     const start = createTree('4k3/8/8/8/8/8/8/R3K3 b - - 0 30');
