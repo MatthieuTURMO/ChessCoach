@@ -13,6 +13,8 @@ export function useMoveSounds(session: string, node: MoveNode, preview: Preview 
   const index = preview?.index;
   const previewSan = preview?.moves[preview.index]?.san;
 
+  useEffect(() => useSoundStore.getState().preload(), []);
+
   useEffect(() => {
     const now: Shown = {
       session, nodeId: id, parentId, san,

@@ -91,7 +91,7 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
   `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
   `library` pour l'enregistrement, `chesscomStore` et `reportStore` pour les parties importées)
-- `src/audio/` : sons des coups, originaux et synthétisés par le navigateur
+- `src/audio/` : choix et lecture des sons des coups. Les fichiers sont dans `public/sounds/` (sons libres de Lichess, AGPL v3+) : pour en changer un, remplacer le fichier en gardant son nom
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`
@@ -102,3 +102,6 @@ GPL-3.0-or-later, car le projet utilise chessground et chessops (GPL-3.0-or-late
 Stockfish (paquet npm `stockfish`) est sous GPL-3.0 ; sa licence est copiée avec le moteur
 dans `engine/Copying.txt`. Distribuer l'application ou la mettre en ligne impose de fournir
 ses sources sous la même licence.
+
+Les sons des coups viennent de Lichess (auteur : Enigmahack, AGPL v3 ou ultérieure) ; détails et
+licence dans `public/sounds/`.

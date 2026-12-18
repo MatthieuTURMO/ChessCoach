@@ -1,6 +1,8 @@
 import type { NodeId } from '../domain/tree/types';
 
-export type MoveSound = 'move' | 'capture' | 'promotion' | 'check' | 'checkmate';
+/** Chaque nom est aussi celui du fichier dans `public/sounds/`. */
+export const MOVE_SOUNDS = ['move', 'capture', 'promotion', 'check', 'checkmate'] as const;
+export type MoveSound = (typeof MOVE_SOUNDS)[number];
 
 /** Le son le plus important l'emporte : une prise qui fait échec sonne comme un échec. */
 export function soundOf(san: string): MoveSound {
