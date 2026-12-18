@@ -91,6 +91,7 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
   `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
   `library` pour l'enregistrement, `chesscomStore` et `reportStore` pour les parties importées)
+- `src/audio/` : sons des coups, originaux et synthétisés par le navigateur
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`

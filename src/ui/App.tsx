@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { useChesscomStore } from '../stores/chesscomStore';
+import { useSoundStore } from '../stores/soundStore';
 import { startAutosave, useSaveStatus } from '../stores/library';
 import { Button } from './components/Button';
 import { BoardScreen } from './screens/BoardScreen';
@@ -12,6 +13,7 @@ export function App() {
   const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom'>('home');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const saveFailed = useSaveStatus((s) => s.failed);
+  const { enabled: soundOn, toggle: toggleSound } = useSoundStore();
   const chesscomUser = useChesscomStore((s) => s.username);
   useEffect(startAutosave, []);
   const openBoard = () => setScreen('board');
@@ -32,6 +34,9 @@ export function App() {
           <Button onClick={() => setScreen('chesscom')}>{t('chesscomShort')}</Button>
         )}
         {screen !== 'home' && <Button onClick={() => setScreen('home')}>{t('home')}</Button>}
+        <Button onClick={toggleSound} aria-pressed={soundOn} aria-label={t('sounds')} title={t(soundOn ? 'soundsOn' : 'soundsOff')}>
+          <span aria-hidden>{soundOn ? '🔊\uFE0E' : '🔇\uFE0E'}</span>
+        </Button>
         <Button onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>
           <span aria-hidden>{theme === 'dark' ? '☀\uFE0E' : '☾'}</span>
         </Button>

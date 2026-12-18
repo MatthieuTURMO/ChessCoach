@@ -27,6 +27,7 @@ import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
+import { useMoveSounds } from '../useMoveSounds';
 import { useBoardKeyboard } from '../useBoardKeyboard';
 
 // U+FE0E force l'affichage de ces symboles en texte plutôt qu'en emoji.
@@ -53,6 +54,7 @@ export function BoardScreen() {
   // Un aperçu ne vaut que pour le coup commenté.
   const preview = anyPreview?.nodeId === feedbackId ? anyPreview : null;
   useEffect(() => closePreview, [feedbackId, closePreview]);
+  useMoveSounds(board.session.id, node, preview);
   const shown = preview?.moves[preview.index] ?? node;
   useAnalysis(analyzed, tree, shown.fen, feedbackId, game?.mode === 'training');
   const evaluation = analyzed ? evalOf(analysis, shown.fen) : null;
