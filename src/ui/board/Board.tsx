@@ -6,6 +6,7 @@ import {
   checkedKingSquare, legalDests, needsPromotion, turnOf,
 } from '../../domain/chess/position';
 import type { Color, PromotionRole, SquareName } from '../../domain/chess/position';
+import type { EngineArrow } from '../../analysis/arrows';
 import { PromotionDialog } from './PromotionDialog';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   orientation: Color;
   /** Camp que l'utilisateur peut déplacer, null si l'échiquier est verrouillé. */
   movable: Color | 'both' | null;
+  /** Meilleurs coups du moteur, du premier au dernier choix. */
+  arrows: readonly EngineArrow[];
   onMove(uci: string): void;
 }
 
@@ -21,7 +24,13 @@ const ROLE_LETTER: Record<PromotionRole, string> = {
   queen: 'q', rook: 'r', bishop: 'b', knight: 'n',
 };
 
-export function Board({ fen, lastUci, orientation, movable, onMove }: Props) {
+const ARROW_STYLES = [
+  { brush: 'green', modifiers: { lineWidth: 12 } },
+  { brush: 'blue', modifiers: { lineWidth: 8 } },
+  { brush: 'yellow', modifiers: { lineWidth: 5 } },
+];
+
+export function Board({ fen, lastUci, orientation, movable, arrows, onMove }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const [pending, setPending] = useState<{ from: SquareName; to: SquareName } | null>(null);
@@ -65,6 +74,14 @@ export function Board({ fen, lastUci, orientation, movable, onMove }: Props) {
     setPending(null);
     api.current?.set(config);
   }, [config]);
+
+  // Séparé de la position : une évaluation qui arrive ne doit pas interrompre
+  // un glisser-déposer ni fermer le choix de promotion.
+  useEffect(() => {
+    api.current?.setAutoShapes(
+      arrows.map(({ from, to }, rank) => ({ orig: from, dest: to, ...ARROW_STYLES[rank] })),
+    );
+  }, [arrows, config]);
 
   return (
     <div className="relative aspect-square w-full">

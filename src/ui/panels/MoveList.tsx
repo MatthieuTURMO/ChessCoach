@@ -4,15 +4,18 @@ import { notationRows } from '../../domain/tree/notation';
 import type { LineToken } from '../../domain/tree/notation';
 import { getNode } from '../../domain/tree/tree';
 import type { GameTree, NodeId } from '../../domain/tree/types';
+import type { MoveVerdict } from '../../analysis/classify';
 import { locale, t } from '../../i18n';
+import { VERDICT_STYLES } from '../verdictStyles';
 
 interface Props {
   tree: GameTree;
   currentId: NodeId;
+  verdicts: Readonly<Record<NodeId, MoveVerdict>>;
   onSelect(id: NodeId): void;
 }
 
-export function MoveList({ tree, currentId, onSelect }: Props) {
+export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
   const rows = useMemo(() => notationRows(tree), [tree]);
   const list = useRef<HTMLDivElement>(null);
 
@@ -23,6 +26,8 @@ export function MoveList({ tree, currentId, onSelect }: Props) {
   const move = (id: NodeId, label = '') => {
     const node = getNode(tree, id);
     const current = id === currentId;
+    const verdict = verdicts[id];
+    const glyph = verdict && VERDICT_STYLES[verdict.kind].glyph;
     const color = current
       ? 'bg-accent text-on-accent'
       : node.origin === 'user'
@@ -39,6 +44,14 @@ export function MoveList({ tree, currentId, onSelect }: Props) {
       >
         {label && <span className="mr-0.5 opacity-70">{label}</span>}
         {localizeSan(node.san, locale)}
+        {glyph && (
+          <span
+            title={t(verdict.kind)}
+            className={`ml-0.5 font-bold ${current ? '' : VERDICT_STYLES[verdict.kind].text}`}
+          >
+            {glyph}
+          </span>
+        )}
       </button>
     );
   };

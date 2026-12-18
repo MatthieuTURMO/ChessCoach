@@ -11,6 +11,10 @@
   --color-on-accent: var(--on-accent);
   --color-variation: var(--variation);
   --color-danger: var(--danger);
+  --color-brilliant: var(--brilliant);
+  --color-critical: var(--critical);
+  --color-inaccuracy: var(--inaccuracy);
+  --color-mistake: var(--mistake);
 }
 
 :root {
@@ -25,6 +29,10 @@
   --on-accent: #14210e;
   --variation: #8ab8ee;
   --danger: #f0827a;
+  --brilliant: #4fd1c5;
+  --critical: #8ab8ee;
+  --inaccuracy: #e8c14a;
+  --mistake: #f0a04b;
 }
 
 :root[data-theme='light'] {
@@ -39,6 +47,10 @@
   --on-accent: #ffffff;
   --variation: #1f5fa8;
   --danger: #b3261e;
+  --brilliant: #0b7a70;
+  --critical: #1f5fa8;
+  --inaccuracy: #7d5f00;
+  --mistake: #a34f00;
 }
 
 body {

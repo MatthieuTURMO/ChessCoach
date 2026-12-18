@@ -72,6 +72,11 @@ export function movableSide(
   return gameStatus(fensTo(tree, currentId)).kind === 'playing' ? turn : null;
 }
 
+/** Aucune aide pendant une partie normale. */
+export function canAnalyze(game: Game | null): boolean {
+  return !game || game.mode === 'training' || game.result !== null;
+}
+
 export function canOfferDraw(game: Game, tree: GameTree): boolean {
   const { fen, ply } = lastGameNode(tree);
   return (

@@ -2,7 +2,7 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 2** (partie contre Stockfish, niveaux, pendule, modes normal et entraînement).
+État : **phase 3** (partie contre Stockfish, barre d'évaluation, meilleurs coups et classification des coups).
 
 ## Lancer
 
@@ -20,12 +20,25 @@ npm run build    # site statique dans dist/
 
 Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de recherche.
 
+## Régler l'analyse
+
+- `src/config/analysis.ts` : profondeur, temps maximal et nombre de lignes. Après un changement
+  de moteur ou de nombre de lignes, l'identifiant du cache change et les positions sont réévaluées.
+- `src/config/classification.ts` : seuils d'imprécision, d'erreur et de gaffe, exprimés en points
+  de probabilité de gain perdus (formule de Lichess).
+
+Les évaluations sont conservées dans IndexedDB (base `chesscoach`). Elles ne tiennent pas compte
+de l'historique : une nulle par répétition n'est pas vue par l'analyse.
+
 ## Structure
 
 - `src/config/` : niveaux et cadences
 - `src/domain/` : règles, arbre de coups, pendule et résultats, en TypeScript pur
+- `src/analysis/` : file d'analyses, probabilité de gain et classification
+- `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
-- `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie)
+- `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
+  `analysisStore` pour les évaluations)
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`
