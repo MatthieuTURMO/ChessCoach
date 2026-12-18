@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-variation: var(--variation);
+}
+
+:root {
+  color-scheme: dark;
+  --page: #1b1a18;
+  --panel: #262421;
+  --raised: #37342f;
+  --line: #403d38;
+  --ink: #ecebe8;
+  --muted: #a8a49d;
+  --accent: #7fb069;
+  --on-accent: #14210e;
+  --variation: #8ab8ee;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page: #f3f1ec;
+  --panel: #ffffff;
+  --raised: #e8e4dc;
+  --line: #d6d1c6;
+  --ink: #24221f;
+  --muted: #67625a;
+  --accent: #3f7a2b;
+  --on-accent: #ffffff;
+  --variation: #1f5fa8;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.promotion-choice piece {
+  width: 100%;
+  height: 100%;
+}
+
+/* Chessground décale les coordonnées en pixels fixes, ce qui les fait sortir des
+   petits échiquiers. On les aligne sur les cases : rangées en haut à gauche,
+   colonnes en bas à droite. */
+.cg-wrap coords.ranks {
+  top: 0;
+  left: 2px;
+}
+.cg-wrap coords.files {
+  left: 0;
+  bottom: 0;
+  height: 12px;
+  text-align: right;
+}
+.cg-wrap coords.ranks coord,
+.cg-wrap coords.files coord {
+  flex: 1 1 0;
+  line-height: 12px;
+  transform: none;
+}
+.cg-wrap coords.files coord {
+  padding-right: 2px;
+}
