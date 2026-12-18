@@ -6,7 +6,8 @@ Application web locale pour jouer aux échecs, explorer des variantes et analyse
 
 ## Lancer
 
-Prérequis : Node 24.15 ou plus récent (`.node-version` est lu par fnm).
+Prérequis : Node 24.15 ou plus récent. Les commandes `npm run` trouvent seules la version
+installée par fnm (`.node-version`), même si le terminal utilise un Node plus ancien.
 
 ```
 npm install
