@@ -1,8 +1,8 @@
 # ChessCoach
 
-Application web locale pour jouer aux échecs, explorer des variantes et analyser ses parties.
+Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 1** (échiquier, règles, arbre de coups avec variantes, navigation).
+État : **phase 2** (partie contre Stockfish, niveaux, pendule, modes normal et entraînement).
 
 ## Lancer
 
@@ -16,13 +16,23 @@ npm test
 npm run build    # site statique dans dist/
 ```
 
+## Régler les niveaux
+
+Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de recherche.
+
 ## Structure
 
-- `src/domain/` : règles et arbre de coups, en TypeScript pur
-- `src/stores/` : état Zustand
+- `src/config/` : niveaux et cadences
+- `src/domain/` : règles, arbre de coups, pendule et résultats, en TypeScript pur
+- `src/engine/` : pilote UCI, Web Worker et robot
+- `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie)
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
+- `scripts/` : lanceur Node et copie du moteur dans `public/engine/`
 
 ## Licence
 
 GPL-3.0-or-later, car le projet utilise chessground et chessops (GPL-3.0-or-later).
+Stockfish (paquet npm `stockfish`) est sous GPL-3.0 ; sa licence est copiée avec le moteur
+dans `engine/Copying.txt`. Distribuer l'application ou la mettre en ligne impose de fournir
+ses sources sous la même licence.

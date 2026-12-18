@@ -12,6 +12,8 @@ interface Props {
   fen: string;
   lastUci: string;
   orientation: Color;
+  /** Camp que l'utilisateur peut déplacer, null si l'échiquier est verrouillé. */
+  movable: Color | 'both' | null;
   onMove(uci: string): void;
 }
 
@@ -19,13 +21,14 @@ const ROLE_LETTER: Record<PromotionRole, string> = {
   queen: 'q', rook: 'r', bishop: 'b', knight: 'n',
 };
 
-export function Board({ fen, lastUci, orientation, onMove }: Props) {
+export function Board({ fen, lastUci, orientation, movable, onMove }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const [pending, setPending] = useState<{ from: SquareName; to: SquareName } | null>(null);
 
   const config = useMemo<Config>(() => {
     const turn = turnOf(fen);
+    const canMove = movable === 'both' || movable === turn;
     return {
       fen,
       orientation,
@@ -36,8 +39,8 @@ export function Board({ fen, lastUci, orientation, onMove }: Props) {
         : [],
       movable: {
         free: false,
-        color: turn,
-        dests: legalDests(fen),
+        color: canMove ? turn : undefined,
+        dests: canMove ? legalDests(fen) : new Map(),
         events: {
           after: (from, to) => {
             if (from === 'a0' || to === 'a0') return;
@@ -47,7 +50,7 @@ export function Board({ fen, lastUci, orientation, onMove }: Props) {
         },
       },
     };
-  }, [fen, lastUci, orientation, onMove]);
+  }, [fen, lastUci, orientation, movable, onMove]);
 
   useLayoutEffect(() => {
     api.current = Chessground(host.current!, {

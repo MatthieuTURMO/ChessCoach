@@ -160,3 +160,12 @@ export function deleteFrom(tree: GameTree, id: NodeId): GameTree {
   nodes[parentId] = { ...parent, children: parent.children.filter((c) => c !== id) };
   return { ...tree, nodes };
 }
+
+export function setClock(tree: GameTree, id: NodeId, clockMs: number): GameTree {
+  return { ...tree, nodes: { ...tree.nodes, [id]: { ...getNode(tree, id), clockMs } } };
+}
+
+/** Coups UCI de la racine au nœud, au format attendu par le moteur. */
+export function movesTo(tree: GameTree, id: NodeId): string[] {
+  return pathTo(tree, id).slice(1).map((n) => n.uci);
+}

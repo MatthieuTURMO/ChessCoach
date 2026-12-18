@@ -1,15 +1,26 @@
 import { create } from 'zustand';
 import type { Color } from '../domain/chess/position';
 import {
-  addMove, createTree, gameLine, getNode, lastGameAncestor, lineEnd, siblingOf,
+  addMove, createTree, deleteFrom, getNode, lastGameAncestor, lineEnd, setClock, siblingOf,
 } from '../domain/tree/tree';
-import type { GameTree, NodeId } from '../domain/tree/types';
+import type { GameTree, MoveOrigin, NodeId } from '../domain/tree/types';
 
-interface BoardState {
+interface InsertOptions {
+  origin: MoveOrigin;
+  clockMs?: number;
+  /** Afficher le nouveau coup. */
+  follow: boolean;
+}
+
+/** L'arbre affiché et la position courante. Les règles de la partie sont dans gameStore. */
+export interface BoardState {
   tree: GameTree;
   currentId: NodeId;
   orientation: Color;
-  playMove(uci: string): void;
+  /** Renvoie l'identifiant du coup, ou null s'il est illégal. */
+  insertMove(parentId: NodeId, uci: string, options: InsertOptions): NodeId | null;
+  /** Supprime un coup et sa suite, puis affiche la position précédente. */
+  removeFrom(id: NodeId): void;
   goTo(id: NodeId): void;
   goToStart(): void;
   goToEnd(): void;
@@ -18,7 +29,7 @@ interface BoardState {
   switchVariation(step: 1 | -1): void;
   backToGame(): void;
   flip(): void;
-  reset(): void;
+  reset(orientation: Color): void;
 }
 
 export const useBoardStore = create<BoardState>()((set, get) => ({
@@ -26,13 +37,21 @@ export const useBoardStore = create<BoardState>()((set, get) => ({
   currentId: 'root',
   orientation: 'white',
 
-  playMove(uci) {
-    const { tree, currentId } = get();
-    // Prolonger la partie depuis son dernier coup ; partout ailleurs, c'est une variante.
-    const origin = gameLine(tree).at(-1)!.id === currentId ? 'game' : 'user';
-    const result = addMove(tree, currentId, uci, origin);
-    if (result) set({ tree: result.tree, currentId: result.nodeId });
+  insertMove(parentId, uci, { origin, clockMs, follow }) {
+    const result = addMove(get().tree, parentId, uci, origin);
+    if (!result) return null;
+    const tree =
+      clockMs !== undefined && result.created
+        ? setClock(result.tree, result.nodeId, clockMs)
+        : result.tree;
+    set(follow ? { tree, currentId: result.nodeId } : { tree });
+    return result.nodeId;
   },
+  removeFrom: (id) =>
+    set(({ tree }) => ({
+      tree: deleteFrom(tree, id),
+      currentId: getNode(tree, id).parentId ?? id,
+    })),
   goTo: (id) => set({ currentId: id }),
   goToStart: () => set(({ tree }) => ({ currentId: tree.rootId })),
   goToEnd: () => set(({ tree, currentId }) => ({ currentId: lineEnd(tree, currentId) })),
@@ -50,5 +69,5 @@ export const useBoardStore = create<BoardState>()((set, get) => ({
     set(({ tree, currentId }) => ({ currentId: lastGameAncestor(tree, currentId) })),
   flip: () =>
     set(({ orientation }) => ({ orientation: orientation === 'white' ? 'black' : 'white' })),
-  reset: () => set({ tree: createTree(), currentId: 'root' }),
+  reset: (orientation) => set({ tree: createTree(), currentId: 'root', orientation }),
 }));

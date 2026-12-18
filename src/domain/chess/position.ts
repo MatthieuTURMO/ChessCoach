@@ -102,3 +102,7 @@ export function gameStatus(fens: readonly string[]): GameStatus {
   if (pos.halfmoves >= 100) return { kind: 'draw', reason: 'fifty' };
   return { kind: 'playing', turn: pos.turn, check: pos.isCheck() };
 }
+
+export function canWinByMating(fen: string, color: Color): boolean {
+  return !positionFromFen(fen).hasInsufficientMaterial(color);
+}

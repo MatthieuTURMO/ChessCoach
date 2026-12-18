@@ -8,4 +8,10 @@ export type Locale = 'fr';
 const messages: Record<Locale, Record<MessageKey, string>> = { fr };
 
 export const locale: Locale = 'fr';
-export const t = (key: MessageKey): string => messages[locale][key];
+
+/** `{nom}` dans un message est remplacé par `params.nom`. */
+export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
+  return messages[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
+    String(params[name] ?? match),
+  );
+}

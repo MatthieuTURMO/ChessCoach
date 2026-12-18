@@ -10,6 +10,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-variation: var(--variation);
+  --color-danger: var(--danger);
 }
 
 :root {
@@ -23,6 +24,7 @@
   --accent: #7fb069;
   --on-accent: #14210e;
   --variation: #8ab8ee;
+  --danger: #f0827a;
 }
 
 :root[data-theme='light'] {
@@ -36,6 +38,7 @@
   --accent: #3f7a2b;
   --on-accent: #ffffff;
   --variation: #1f5fa8;
+  --danger: #b3261e;
 }
 
 body {
