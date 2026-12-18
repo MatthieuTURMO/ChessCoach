@@ -2,8 +2,8 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 6** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
-variantes, import et export PGN, parties Chess.com et rapport de partie).
+État : **phase 7** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
+variantes, import et export PGN, parties Chess.com, rapport de partie et ouvertures).
 
 ## Lancer
 
@@ -69,6 +69,45 @@ déjà évaluées restent en cache. Seuils des moments décisifs et de la gestio
 `src/config/report.ts`. La précision suit la formule de Lichess ; elle diffère donc de celle
 de Chess.com.
 
+## Ouvertures
+
+Le nom, la variante et le code ECO viennent de la base libre lichess-org/chess-openings, copiée
+dans `src/openings/data/`. La reconnaissance se fait par position : l'ordre des coups ne compte
+pas. « Hors théorie » veut dire hors de cette base, qui ne contient que les lignes nommées.
+Les noms français sont produits par `src/openings/names.fr.ts`.
+
+### Ajouter ou modifier une fiche « Idées de l'ouverture »
+
+Une fiche est un fichier Markdown dans `src/openings/ideas/`. Aucun code à modifier :
+
+```
+---
+titre: Défense Owen
+ouvertures: Owen Defense
+ligne: 1. e4 b6
+---
+
+## Grandes idées
+
+- Une idée par tiret, avec du **gras** si besoin.
+- **Un piège.** Une suite de coups s'écrit entre accents graves. `1. e4 b6 2. d4 Bb7`
+```
+
+- `ouvertures` : débuts de noms anglais de la base, séparés par `|`. La fiche au nom le plus
+  long l'emporte : `Sicilian Defense: Najdorf Variation` passe avant `Sicilian Defense`.
+- Les suites de coups utilisent la notation PGN anglaise (K, Q, R, B, N) depuis la position de
+  départ ; elles sont affichées en français et peuvent être ajoutées en variante.
+- Les titres `##` sont libres ; une section vide (« À compléter ») n'est pas affichée.
+- `npm test` vérifie les noms et la légalité des coups.
+
+Les notes saisies sous une fiche restent dans IndexedDB (table `openingNotes`).
+
+### Statistiques des maîtres
+
+Désactivées par défaut. Si la case est cochée, la position affichée est envoyée à
+`explorer.lichess.org`. La base des parties d'amateurs demande un compte Lichess : elle n'est
+pas utilisée.
+
 ## Parties enregistrées
 
 Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
@@ -85,12 +124,13 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/analysis/` : file d'analyses, probabilité de gain et classification
 - `src/explain/` : motifs tactiques, constats positionnels et choix des raisons
 - `src/chesscom/` : client de l'API, lecture des réponses et filtres
+- `src/openings/` : base d'ouvertures, reconnaissance, noms français et fiches
 - `src/report/` : précision, moments décisifs et temps par coup
 - `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
   `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
-  `library` pour l'enregistrement, `chesscomStore` et `reportStore` pour les parties importées)
+  `library` pour l'enregistrement, `openingStore` pour les ouvertures, `chesscomStore` et `reportStore` pour les parties importées)
 - `src/audio/` : choix et lecture des sons des coups. Les fichiers sont dans `public/sounds/` (sons libres de Lichess, AGPL v3+) : pour en changer un, remplacer le fichier en gardant son nom
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
@@ -102,6 +142,8 @@ GPL-3.0-or-later, car le projet utilise chessground et chessops (GPL-3.0-or-late
 Stockfish (paquet npm `stockfish`) est sous GPL-3.0 ; sa licence est copiée avec le moteur
 dans `engine/Copying.txt`. Distribuer l'application ou la mettre en ligne impose de fournir
 ses sources sous la même licence.
+
+La base d'ouvertures lichess-org/chess-openings est dans le domaine public (CC0 1.0).
 
 Les sons des coups viennent de Lichess (auteur : Enigmahack, AGPL v3 ou ultérieure) ; détails et
 licence dans `public/sounds/`.

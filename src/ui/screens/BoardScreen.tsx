@@ -12,6 +12,7 @@ import { evalOf, feedbackNodeId, useAnalysisStore } from '../../stores/analysisS
 import { canAnalyze, movableSide, useGameStore } from '../../stores/gameStore';
 import { Board } from '../board/Board';
 import { EvalBar } from '../board/EvalBar';
+import { OpeningLine } from '../board/OpeningLine';
 import { PlayerBar } from '../board/PlayerBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
@@ -23,10 +24,12 @@ import { Hint, useHint } from '../panels/Hint';
 import { MoveFeedback } from '../panels/MoveFeedback';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
+import { OpeningPanel } from '../panels/OpeningPanel';
 import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
+import { useOpening } from '../useOpening';
 import { useMoveSounds } from '../useMoveSounds';
 import { useBoardKeyboard } from '../useBoardKeyboard';
 
@@ -42,10 +45,9 @@ export function BoardScreen() {
   const { game, botStatus, playMove, undoEdit, redoEdit } = useGameStore();
   const [playFrom, setPlayFrom] = useState(false);
   const node = getNode(tree, currentId);
-  const status = useMemo(
-    () => gameStatus(pathTo(tree, currentId).map((n) => n.fen)),
-    [tree, currentId],
-  );
+  const path = useMemo(() => pathTo(tree, currentId), [tree, currentId]);
+  const opening = useOpening(path);
+  const status = useMemo(() => gameStatus(path.map((n) => n.fen)), [path]);
   const movable = useMemo(() => movableSide(game, tree, currentId), [game, tree, currentId]);
   const analysis = useAnalysisStore();
   const analyzed = canAnalyze(game);
@@ -82,8 +84,11 @@ export function BoardScreen() {
   const select = (id: NodeId) => leavePreview(() => board.goTo(id))();
   const hasReport = board.kind === 'import' || Boolean(game?.result);
   useStoredReport(board.session.id, tree, hasReport);
-  const [tab, setTab] = useState<'moves' | 'report'>('moves');
-  const showReport = hasReport && tab === 'report';
+  const tabs = (['moves', 'opening', 'report'] as const).filter(
+    (name) => name === 'moves' || (name === 'opening' ? analyzed : hasReport),
+  );
+  const [chosenTab, setTab] = useState<'moves' | 'opening' | 'report'>('moves');
+  const tab = tabs.includes(chosenTab) ? chosenTab : 'moves';
   const username = useChesscomStore((s) => s.username)?.toLowerCase();
   const isUser = (name: string | undefined) => Boolean(username) && name?.toLowerCase() === username;
   const mySide: Color =
@@ -98,7 +103,7 @@ export function BoardScreen() {
 
   /** Horloge enregistrée au moment affiché. */
   const leftMs = (color: Color) =>
-    pathTo(tree, currentId).findLast((n) => n.clockMs !== undefined && turnOf(n.fen) !== color)
+    path.findLast((n) => n.clockMs !== undefined && turnOf(n.fen) !== color)
       ?.clockMs;
 
   const player = (color: Color) => {
@@ -131,8 +136,8 @@ export function BoardScreen() {
   return (
     <main className={`mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start justify-center gap-5 p-4 ${
       analyzed
-        ? 'lg:grid-cols-[min(calc(100dvh-18rem),52rem)_minmax(19rem,26rem)]'
-        : 'lg:grid-cols-[min(calc(100dvh-14rem),52rem)_minmax(19rem,26rem)]'
+        ? 'lg:grid-cols-[min(calc(100dvh-19.5rem),52rem)_minmax(19rem,26rem)]'
+        : 'lg:grid-cols-[min(calc(100dvh-15.5rem),52rem)_minmax(19rem,26rem)]'
     }`}>
       <section>
         {player(orientation === 'white' ? 'black' : 'white')}
@@ -177,6 +182,7 @@ export function BoardScreen() {
           )}
         </p>
         )}
+        <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
         {feedbackId && (
           <MoveFeedback tree={tree} nodeId={feedbackId} verdict={verdicts[feedbackId]} />
         )}
@@ -185,16 +191,16 @@ export function BoardScreen() {
       <aside className="flex flex-col rounded-xl border border-line bg-panel lg:h-[min(calc(100dvh-6rem),52rem)]">
         {analyzed && <EnginePanel fen={shown.fen} evaluation={evaluation} />}
         <div className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
-          {hasReport ? (
+          {tabs.length > 1 ? (
             <div role="tablist" className="mr-auto -ml-2 flex gap-1 text-sm font-semibold">
-              {(['moves', 'report'] as const).map((name) => (
+              {tabs.map((name) => (
                 <button
                   key={name}
                   type="button"
                   role="tab"
                   aria-selected={tab === name}
                   onClick={() => setTab(name)}
-                  className={`rounded-md px-3 py-1.5 ${tab === name ? 'bg-raised' : 'text-muted hover:text-ink'}`}
+                  className={`rounded-md px-2.5 py-1.5 ${tab === name ? 'bg-raised' : 'text-muted hover:text-ink'}`}
                 >
                   {t(name)}
                 </button>
@@ -203,19 +209,37 @@ export function BoardScreen() {
           ) : (
             <h2 className="mr-auto text-sm font-semibold">{t('moves')}</h2>
           )}
-          {analyzed && (
+          {analyzed && tab === 'moves' && (
             <>
               <Button onClick={undoEdit} disabled={board.past.length === 0} aria-label={t('undoEdit')} title={`${t('undoEdit')} (Ctrl+Z)`} className="py-1">↶</Button>
               <Button onClick={redoEdit} disabled={board.future.length === 0} aria-label={t('redoEdit')} title={`${t('redoEdit')} (Ctrl+Y)`} className="py-1">↷</Button>
             </>
           )}
         </div>
-        {showReport ? (
-          <ReportPanel id={board.session.id} tree={tree} side={mySide} onSelect={select} />
+        {tab === 'report' ? (
+          <ReportPanel
+            id={board.session.id}
+            tree={tree}
+            side={mySide}
+            onSelect={select}
+            onOpenIdeas={(id) => {
+              select(id);
+              setTab('opening');
+            }}
+          />
+        ) : tab === 'opening' ? (
+          <OpeningPanel
+            tree={tree}
+            node={node}
+            found={opening}
+            canPlay={movable !== null && !preview}
+            onPlay={playMove}
+            onSelect={select}
+          />
         ) : (
           <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={select} />
         )}
-        {analyzed && !showReport && (
+        {analyzed && tab === 'moves' && (
           <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
         )}
         <div className="mt-auto space-y-2 border-t border-line p-3">

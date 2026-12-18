@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { MoveClass } from '../../analysis/classify';
 import { db } from '../../db/database';
-import { playUci } from '../../domain/chess/position';
+import { playUci, turnOf } from '../../domain/chess/position';
 import type { Color } from '../../domain/chess/position';
 import { localizeSan } from '../../domain/chess/san';
 import { treeResult } from '../../domain/pgn/exportPgn';
@@ -13,8 +13,11 @@ import { locale, t } from '../../i18n';
 import { outcomeFor, timeSummary, turningPoints } from '../../report/report';
 import { parseTimeControl } from '../../report/time';
 import { loadReportEvals } from '../../stores/reportStore';
+import { Button } from '../components/Button';
 import { Choice } from '../components/Choice';
+import { MoveLink } from '../components/MoveLink';
 import { formatSeconds } from '../format';
+import { openingName, useOpening } from '../useOpening';
 import { VERDICT_STYLES } from '../verdictStyles';
 import { AnalyzeButton } from './AnalyzeButton';
 
@@ -28,14 +31,17 @@ interface Props {
   /** Camp de l'utilisateur, s'il est connu. */
   side: Color;
   onSelect(id: NodeId): void;
+  /** Affiche la fiche de l'ouverture à la position donnée. */
+  onOpenIdeas(id: NodeId): void;
 }
 
 /** Rapport de la partie jouée : précision, moments décisifs et gestion du temps. */
-export function ReportPanel({ id, tree, side, onSelect }: Props) {
+export function ReportPanel({ id, tree, side, onSelect, onOpenIdeas }: Props) {
   const report = useLiveQuery(() => db.reports.get(id), [id]);
   const [color, setColor] = useState(side);
   useEffect(() => setColor(side), [id, side]);
   const line = useMemo(() => gameLine(tree), [tree]);
+  const opening = useOpening(line);
   const outcome = outcomeFor(treeResult(tree), color);
   const turning = useMemo(
     () => report && turningPoints(report, color, outcome),
@@ -54,20 +60,9 @@ export function ReportPanel({ id, tree, side, onSelect }: Props) {
     );
   }
 
-  const moveLink = (index: number) => {
-    const node = line[index + 1]!;
-    return (
-      <button
-        key={index}
-        type="button"
-        onClick={() => onSelect(node.id)}
-        className="rounded px-1 font-semibold text-variation hover:bg-raised"
-      >
-        {Math.ceil(node.ply / 2)}
-        {node.ply % 2 === 1 ? '.' : '…'} {localizeSan(node.san, locale)}
-      </button>
-    );
-  };
+  const moveLink = (index: number) => (
+    <MoveLink key={index} node={line[index + 1]!} onSelect={onSelect} />
+  );
   const other = color === 'white' ? 'black' : 'white';
 
   return (
@@ -149,6 +144,30 @@ export function ReportPanel({ id, tree, side, onSelect }: Props) {
           })}
         </ol>
       </Section>
+
+      {opening?.opening && opening.known && (
+        <Section title={t('opening')}>
+          <div data-testid="report-opening" className="space-y-2">
+            <p>
+              <span className="font-semibold text-accent">{opening.opening.eco}</span>{' '}
+              {openingName(opening.opening.name)}
+            </p>
+            <p>
+              {opening.left ? (
+                <>
+                  {t(turnOf(opening.known.fen) === 'white' ? 'leftTheoryWhite' : 'leftTheoryBlack')}{' '}
+                  <MoveLink node={opening.left} onSelect={onSelect} />
+                </>
+              ) : (
+                t('stillTheory')
+              )}
+            </p>
+            <Button onClick={() => onOpenIdeas((opening.left ?? opening.known!).id)}>
+              {t('openingIdeasOpen')}
+            </Button>
+          </div>
+        </Section>
+      )}
 
       {time && (
         <Section title={t('theme_time')}>

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NO_FILTERS, filterGames, opponentOf } from '../../chesscom/filter';
 import type { GameFilters } from '../../chesscom/filter';
@@ -8,8 +8,10 @@ import { CHESSCOM } from '../../config/chesscom';
 import { db } from '../../db/database';
 import { locale, t } from '../../i18n';
 import { chesscomTree, openChesscomGame, useChesscomStore } from '../../stores/chesscomStore';
+import { detectChesscomOpenings } from '../../stores/openingStore';
 import { Button } from '../components/Button';
 import { formatTimeControl } from '../format';
+import { openingName } from '../useOpening';
 import { AnalyzeButton } from '../panels/AnalyzeButton';
 
 const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
@@ -66,9 +68,26 @@ function UsernameForm() {
 }
 
 function useLibrary(player: string) {
-  const games = useLiveQuery(
+  const stored = useLiveQuery(
     () => db.chesscomGames.where('player').equals(player).toArray(),
     [player],
+  );
+  const openings = useLiveQuery(
+    async () => new Map((await db.chesscomOpenings.toArray()).map((record) => [record.id, record])),
+    [],
+  );
+  const count = stored?.length ?? 0;
+  useEffect(() => {
+    if (count > 0) void detectChesscomOpenings(player);
+  }, [player, count]);
+  /** Le nom donné par Chess.com sert tant que l'ouverture n'est pas reconnue. */
+  const games = useMemo(
+    () =>
+      stored?.map((game) => {
+        const found = openings?.get(game.id);
+        return found?.name ? { ...game, eco: found.eco, opening: openingName(found.name) } : game;
+      }),
+    [stored, openings],
   );
   const months = useLiveQuery(async () => {
     const [archive, loaded] = await Promise.all([

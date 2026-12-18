@@ -1,4 +1,10 @@
+import { localizeSan } from '../domain/chess/san';
+import type { MoveNode } from '../domain/tree/types';
 import { locale } from '../i18n';
+
+/** « 7. Cf3 » ou « 7… a5 ». */
+export const moveLabel = ({ ply, san }: MoveNode) =>
+  `${Math.ceil(ply / 2)}${ply % 2 === 1 ? '.' : '…'} ${localizeSan(san, locale)}`;
 
 /** « 0,8 s », « 42 s » ou « 2 min 05 s ». */
 export function formatSeconds(ms: number): string {

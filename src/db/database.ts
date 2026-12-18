@@ -44,6 +44,14 @@ export interface ChesscomMonthRecord {
   ignored: number;
 }
 
+/** Ouverture reconnue d'une partie Chess.com ; null si la base ne la connaît pas. */
+export interface ChesscomOpeningRecord {
+  id: string;
+  eco: string | null;
+  /** Nom d'origine, en anglais. */
+  name: string | null;
+}
+
 class ChessCoachDb extends Dexie {
   evals!: Table<EvalRecord, string>;
   games!: Table<SavedGame, string>;
@@ -53,6 +61,9 @@ class ChessCoachDb extends Dexie {
   chesscomPlayers!: Table<ChesscomPlayerRecord, string>;
   /** Rapports d'analyse, identifiés comme la partie dans `games`. */
   reports!: Table<GameReport, string>;
+  chesscomOpenings!: Table<ChesscomOpeningRecord, string>;
+  /** Notes personnelles, identifiées comme les fiches d'ouverture. */
+  openingNotes!: Table<{ id: string; text: string }, string>;
 
   constructor() {
     super('chesscoach');
@@ -65,6 +76,7 @@ class ChessCoachDb extends Dexie {
       chesscomPlayers: 'player',
       reports: 'id',
     });
+    this.version(4).stores({ chesscomOpenings: 'id', openingNotes: 'id' });
   }
 }
 

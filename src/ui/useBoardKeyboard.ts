@@ -7,7 +7,7 @@ export function useBoardKeyboard() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (target.closest('input, textarea, select, dialog, [contenteditable]')) return;
+      if (target.closest('input:not([type=checkbox]), textarea, select, dialog, [contenteditable]')) return;
       if (event.altKey) return;
       if (event.ctrlKey || event.metaKey) {
         const key = event.key.toLowerCase();

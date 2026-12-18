@@ -93,16 +93,22 @@ export function addMove(
   };
 }
 
-/** Vrai si toute la suite de coups existe déjà à partir de `from`. */
-export function hasLine(tree: GameTree, from: NodeId, ucis: readonly string[]): boolean {
+/** Nœuds déjà présents en suivant `ucis` à partir de `from`, jusqu'au premier absent. */
+export function lineNodes(tree: GameTree, from: NodeId, ucis: readonly string[]): MoveNode[] {
+  const found: MoveNode[] = [];
   let node = getNode(tree, from);
   for (const uci of ucis) {
     const next = node.children.map((id) => getNode(tree, id)).find((n) => n.uci === uci);
-    if (!next) return false;
+    if (!next) break;
+    found.push(next);
     node = next;
   }
-  return true;
+  return found;
 }
+
+/** Vrai si toute la suite de coups existe déjà à partir de `from`. */
+export const hasLine = (tree: GameTree, from: NodeId, ucis: readonly string[]): boolean =>
+  lineNodes(tree, from, ucis).length === ucis.length;
 
 /** De la racine au nœud, les deux inclus. */
 export function pathTo(tree: GameTree, id: NodeId): MoveNode[] {
