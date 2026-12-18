@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/db/database';
 import { importPgn } from '../src/domain/pgn/importPgn';
-import { createTree, gameLine, getNode, movesTo } from '../src/domain/tree/tree';
+import { addMove, createTree, gameLine, getNode, hasLine, movesTo } from '../src/domain/tree/tree';
 import type { Bot } from '../src/engine/BotPlayer';
 import { useBoardStore } from '../src/stores/boardStore';
 import { canDelete, createGameStore, useGameStore } from '../src/stores/gameStore';
@@ -209,5 +209,29 @@ describe('sauvegarde', () => {
     await saveImportedGames(games);
     const saved = await db.games.orderBy('updatedAt').reverse().toArray();
     expect(saved.map((g) => g.tree.headers['White'])).toEqual(['A', 'B']);
+  });
+});
+
+describe('suite du moteur ajoutée en variante', () => {
+  const store = () => useBoardStore.getState();
+  it('s’ajoute et s’annule en une fois, sans changer la position', () => {
+    store().open({ kind: 'import', tree: createTree(), orientation: 'white' });
+    store().insertLine('root', ['e2e4', 'e7e5', 'g1f3']);
+    expect(hasLine(store().tree, 'root', ['e2e4', 'e7e5', 'g1f3'])).toBe(true);
+    expect(store().currentId).toBe('root');
+    store().undoEdit();
+    expect(Object.keys(store().tree.nodes)).toEqual(['root']);
+  });
+  it('laisse la partie en ligne principale', () => {
+    store().open({ kind: 'bot', tree: createTree(), orientation: 'white' });
+    store().insertLine('root', ['d2d4', 'd7d5']);
+    const play = (uci: string) =>
+      store().insertMove('root', uci, { origin: 'game', follow: false, record: false });
+    // Un coup de la partie déjà présent en variante redevient un coup de la partie.
+    const same = addMove(store().tree, 'root', 'd2d4', 'game')!.tree;
+    expect(gameLine(same).map((n) => n.san)).toEqual(['', 'd4']);
+    play('e2e4');
+    expect(gameLine(store().tree).map((n) => n.san)).toEqual(['', 'e4']);
+    expect(getNode(store().tree, 'root').children.map((id) => getNode(store().tree, id).san)).toEqual(['e4', 'd4']);
   });
 });

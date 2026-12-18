@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { engineArrows } from '../../analysis/arrows';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { engineArrows, toArrow } from '../../analysis/arrows';
 import { classifyTree } from '../../analysis/classify';
 import { levelById } from '../../config/levels';
 import { gameStatus } from '../../domain/chess/position';
@@ -15,8 +15,10 @@ import { EvalBar } from '../board/EvalBar';
 import { PlayerBar } from '../board/PlayerBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
+import { usePreviewStore } from '../../stores/previewStore';
 import { EnginePanel } from '../panels/EnginePanel';
 import { GameActions } from '../panels/GameActions';
+import { Hint, useHint } from '../panels/Hint';
 import { MoveFeedback } from '../panels/MoveFeedback';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
@@ -27,6 +29,8 @@ import { useBoardKeyboard } from '../useBoardKeyboard';
 
 // U+FE0E force l'affichage de ces symboles en texte plutôt qu'en emoji.
 const ICONS = { start: '⏮\uFE0E', previous: '◀\uFE0E', next: '▶\uFE0E', end: '⏭\uFE0E' };
+
+const NO_SHAPES: readonly Shape[] = [];
 
 export function BoardScreen() {
   useBoardKeyboard();
@@ -43,16 +47,34 @@ export function BoardScreen() {
   const analysis = useAnalysisStore();
   const analyzed = canAnalyze(game);
   const feedbackId = analyzed ? feedbackNodeId(game, tree, currentId) : null;
-  useAnalysis(analyzed, tree, currentId, feedbackId, game?.mode === 'training');
-  const evaluation = analyzed ? evalOf(analysis, node.fen) : null;
+  const { preview: anyPreview, step: stepPreview, close: closePreview } = usePreviewStore();
+  // Un aperçu ne vaut que pour le coup commenté.
+  const preview = anyPreview?.nodeId === feedbackId ? anyPreview : null;
+  useEffect(() => closePreview, [feedbackId, closePreview]);
+  const shown = preview?.moves[preview.index] ?? node;
+  useAnalysis(analyzed, tree, shown.fen, feedbackId, game?.mode === 'training');
+  const evaluation = analyzed ? evalOf(analysis, shown.fen) : null;
+  const myTurn = game?.mode === 'training' && !game.result && movable !== null && !preview;
+  const hint = useHint(tree, currentId, myTurn ? evaluation : null);
+  const hintUci = myTurn && hint.level === 2 ? hint.content?.uci : undefined;
   const verdicts = useMemo(
     () => (analyzed ? classifyTree(tree, analysis.evals) : {}),
     [analyzed, tree, analysis.evals],
   );
   const { bestMoves } = analysis;
-  const arrows = useMemo(() => engineArrows(evaluation, bestMoves), [evaluation, bestMoves]);
+  const nextUci = preview?.moves[preview.index + 1]?.uci;
+  const arrows = useMemo(() => {
+    const single = preview ? nextUci : hintUci;
+    if (single) return [toArrow(single)];
+    return preview ? [] : engineArrows(evaluation, bestMoves);
+  }, [preview, nextUci, hintUci, evaluation, bestMoves]);
   const { draw } = board;
   const drawOnNode = useCallback((shapes: Shape[]) => draw(currentId, shapes), [draw, currentId]);
+  /** Naviguer dans la partie ferme l'aperçu. */
+  const leavePreview = (action: () => void) => () => {
+    closePreview();
+    action();
+  };
   const atStart = node.parentId === null;
   const atEnd = node.children.length === 0;
 
@@ -83,28 +105,42 @@ export function BoardScreen() {
   };
 
   return (
-    <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start justify-center gap-5 p-4 lg:grid-cols-[min(calc(100dvh-14rem),52rem)_minmax(19rem,26rem)]">
+    <main className={`mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start justify-center gap-5 p-4 ${
+      analyzed
+        ? 'lg:grid-cols-[min(calc(100dvh-18rem),52rem)_minmax(19rem,26rem)]'
+        : 'lg:grid-cols-[min(calc(100dvh-14rem),52rem)_minmax(19rem,26rem)]'
+    }`}>
       <section>
         {player(orientation === 'white' ? 'black' : 'white')}
         <div className="flex gap-2">
           {analyzed && analysis.showBar && (
-            <EvalBar fen={node.fen} evaluation={evaluation} orientation={orientation} />
+            <EvalBar fen={shown.fen} evaluation={evaluation} orientation={orientation} />
           )}
           <div className="min-w-0 flex-1">
             <Board
-              fen={node.fen}
-              lastUci={node.uci}
+              fen={shown.fen}
+              lastUci={shown.uci}
               orientation={orientation}
-              movable={movable}
+              movable={preview ? null : movable}
               arrows={arrows}
-              shapes={node.shapes}
-              onDraw={analyzed ? drawOnNode : null}
+              shapes={preview ? NO_SHAPES : node.shapes}
+              onDraw={analyzed && !preview ? drawOnNode : null}
               onMove={playMove}
             />
           </div>
         </div>
         {player(orientation)}
-        <p role="status" className="mt-2 flex items-center gap-2 text-sm">
+        {preview ? (
+          <div role="status" className="mt-2 flex items-center gap-2 text-sm">
+            <span className="mr-auto font-medium text-variation">
+              {t('previewing', { index: preview.index + 1, total: preview.moves.length })}
+            </span>
+            <Button className="py-1" aria-label={t('previewPrevious')} onClick={() => stepPreview(-1)}>{ICONS.previous}</Button>
+            <Button className="py-1" aria-label={t('previewNext')} disabled={!nextUci} onClick={() => stepPreview(1)}>{ICONS.next}</Button>
+            <Button className="py-1" variant="variation" onClick={closePreview}>{t('closePreview')}</Button>
+          </div>
+        ) : (
+        <p role="status" className="mt-2 flex min-h-7 items-center gap-2 text-sm">
           {game?.result ? (
             <strong className="text-base">{resultText(game.result)}</strong>
           ) : (
@@ -116,13 +152,14 @@ export function BoardScreen() {
             </span>
           )}
         </p>
+        )}
         {feedbackId && (
           <MoveFeedback tree={tree} nodeId={feedbackId} verdict={verdicts[feedbackId]} />
         )}
       </section>
 
       <aside className="flex flex-col rounded-xl border border-line bg-panel lg:h-[min(calc(100dvh-6rem),52rem)]">
-        {analyzed && <EnginePanel fen={node.fen} evaluation={evaluation} />}
+        {analyzed && <EnginePanel fen={shown.fen} evaluation={evaluation} />}
         <div className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
           <h2 className="mr-auto text-sm font-semibold">{t('moves')}</h2>
           {analyzed && (
@@ -132,22 +169,23 @@ export function BoardScreen() {
             </>
           )}
         </div>
-        <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={board.goTo} />
+        <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={(id) => leavePreview(() => board.goTo(id))()} />
         {analyzed && (
           <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
         )}
         <div className="mt-auto space-y-2 border-t border-line p-3">
+          {myTurn && status.kind === 'playing' && <Hint {...hint} />}
           <GameActions playing={status.kind === 'playing'} />
           {node.origin === 'user' && (
-            <Button variant="variation" onClick={board.backToGame} className="w-full">
+            <Button variant="variation" onClick={leavePreview(board.backToGame)} className="w-full">
               {t('backToGame')}
             </Button>
           )}
           <div className="flex gap-2">
-            <IconButton label={t('start')} disabled={atStart} onClick={board.goToStart}>{ICONS.start}</IconButton>
-            <IconButton label={t('previous')} disabled={atStart} onClick={board.previous}>{ICONS.previous}</IconButton>
-            <IconButton label={t('next')} disabled={atEnd} onClick={board.next}>{ICONS.next}</IconButton>
-            <IconButton label={t('end')} disabled={atEnd} onClick={board.goToEnd}>{ICONS.end}</IconButton>
+            <IconButton label={t('start')} disabled={atStart} onClick={leavePreview(board.goToStart)}>{ICONS.start}</IconButton>
+            <IconButton label={t('previous')} disabled={atStart} onClick={leavePreview(board.previous)}>{ICONS.previous}</IconButton>
+            <IconButton label={t('next')} disabled={atEnd} onClick={leavePreview(board.next)}>{ICONS.next}</IconButton>
+            <IconButton label={t('end')} disabled={atEnd} onClick={leavePreview(board.goToEnd)}>{ICONS.end}</IconButton>
             <IconButton label={t('flip')} onClick={board.flip}>⇅</IconButton>
           </div>
           <p className="text-center text-xs text-muted">{t('keyboardHint')}</p>

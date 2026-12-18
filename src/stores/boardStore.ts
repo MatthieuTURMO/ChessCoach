@@ -50,6 +50,8 @@ export interface BoardState extends Snapshot {
   closeGame(result: string): void;
   /** Renvoie l'identifiant du coup, ou null s'il est illégal. */
   insertMove(parentId: NodeId, uci: string, options: InsertOptions): NodeId | null;
+  /** Ajoute une ligne comme variante, sans changer la position affichée. */
+  insertLine(parentId: NodeId, ucis: readonly string[]): void;
   /** Supprime un coup et sa suite, puis affiche la position précédente. */
   remove(id: NodeId): void;
   removeAfter(id: NodeId): void;
@@ -133,6 +135,17 @@ export const useBoardStore = create<BoardState>()((set, get) => {
         set({ tree, currentId });
       }
       return result.nodeId;
+    },
+    insertLine(parentId, ucis) {
+      let { tree } = get();
+      let id = parentId;
+      for (const uci of ucis) {
+        const result = addMove(tree, id, uci, 'user');
+        if (!result) break;
+        tree = result.tree;
+        id = result.nodeId;
+      }
+      edit(tree);
     },
     remove(id) {
       const parentId = getNode(get().tree, id).parentId;

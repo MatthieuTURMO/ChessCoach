@@ -36,7 +36,10 @@ export interface AddMoveResult {
   created: boolean;
 }
 
-/** Ajoute un coup, ou renvoie l'enfant existant si ce coup est déjà dans l'arbre. */
+/**
+ * Ajoute un coup, ou renvoie l'enfant existant si ce coup est déjà dans l'arbre.
+ * Le coup joué dans la partie passe devant les variantes ajoutées avant lui.
+ */
 export function addMove(
   tree: GameTree,
   parentId: NodeId,
@@ -47,7 +50,19 @@ export function addMove(
   const played = playUci(parent.fen, uci);
   if (!played) return null;
   const existing = parent.children.find((id) => getNode(tree, id).uci === played.uci);
-  if (existing) return { tree, nodeId: existing, created: false };
+  if (existing) {
+    const node = getNode(tree, existing);
+    if (origin === 'user' || node.origin === 'game') {
+      return { tree, nodeId: existing, created: false };
+    }
+    const children = [existing, ...parent.children.filter((id) => id !== existing)];
+    const nodes = {
+      ...tree.nodes,
+      [existing]: { ...node, origin },
+      [parentId]: { ...parent, children },
+    };
+    return { tree: { ...tree, nodes }, nodeId: existing, created: false };
+  }
 
   const id = `n${tree.nextId}`;
   const node: MoveNode = {
@@ -67,12 +82,26 @@ export function addMove(
       nodes: {
         ...tree.nodes,
         [id]: node,
-        [parentId]: { ...parent, children: [...parent.children, id] },
+        [parentId]: {
+          ...parent,
+          children: origin === 'game' ? [id, ...parent.children] : [...parent.children, id],
+        },
       },
     },
     nodeId: id,
     created: true,
   };
+}
+
+/** Vrai si toute la suite de coups existe déjà à partir de `from`. */
+export function hasLine(tree: GameTree, from: NodeId, ucis: readonly string[]): boolean {
+  let node = getNode(tree, from);
+  for (const uci of ucis) {
+    const next = node.children.map((id) => getNode(tree, id)).find((n) => n.uci === uci);
+    if (!next) return false;
+    node = next;
+  }
+  return true;
 }
 
 /** De la racine au nœud, les deux inclus. */

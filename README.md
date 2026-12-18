@@ -2,7 +2,8 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 4** (partie contre Stockfish, analyse des coups, éditeur de variantes, import et export PGN).
+État : **phase 5** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
+variantes, import et export PGN).
 
 ## Lancer
 
@@ -30,6 +31,22 @@ Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de rec
 Les évaluations sont conservées dans IndexedDB (base `chesscoach`). Elles ne tiennent pas compte
 de l'historique : une nulle par répétition n'est pas vue par l'analyse.
 
+## Explications
+
+Après un coup, `src/explain/` compare la suite du coup joué et celle du meilleur coup, dans cet ordre :
+
+1. faits certains : mat permis ou manqué, matériel perdu ou gagné une fois les échanges terminés ;
+2. motif tactique (fourchette, clouage, enfilade…), seulement si la suite du moteur l'exploite ;
+3. constats positionnels vérifiables sur l'échiquier (roque, pions, développement, activité).
+
+Si rien ne ressort, l'application le dit et montre les deux suites. Chaque raison porte un thème
+(tactique, positionnel, ouverture, finale). Un constat positionnel décrit ce que fait le coup ;
+ce n'est pas forcément la raison exacte de l'évaluation.
+
+- Réglages : `src/config/explanation.ts`
+- Phrases : `src/i18n/explain.fr.ts`
+- Autre source d'explications : implémenter `ExplanationProvider` (`src/explain/types.ts`)
+
 ## Parties enregistrées
 
 Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
@@ -44,10 +61,12 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/config/` : niveaux et cadences
 - `src/domain/` : règles, arbre de coups, PGN, pendule et résultats, en TypeScript pur
 - `src/analysis/` : file d'analyses, probabilité de gain et classification
+- `src/explain/` : motifs tactiques, constats positionnels et choix des raisons
 - `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
-  `analysisStore` pour les évaluations, `library` pour l'enregistrement)
+  `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
+  `library` pour l'enregistrement)
 - `src/ui/` : composants React
 - `src/i18n/` : textes de l'interface
 - `scripts/` : lanceur Node et copie du moteur dans `public/engine/`

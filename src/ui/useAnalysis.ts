@@ -7,13 +7,12 @@ import { useAnalysisStore } from '../stores/analysisStore';
 export function useAnalysis(
   enabled: boolean,
   tree: GameTree,
-  currentId: NodeId,
+  fen: string,
   feedbackId: NodeId | null,
   keepFeedback: boolean,
 ) {
   const follow = useAnalysisStore((s) => s.follow);
   const stop = useAnalysisStore((s) => s.stop);
-  const { fen } = getNode(tree, currentId);
   const feedback = feedbackId === null ? null : getNode(tree, feedbackId);
   const after = feedback?.fen;
   const before = feedback?.parentId ? getNode(tree, feedback.parentId).fen : undefined;

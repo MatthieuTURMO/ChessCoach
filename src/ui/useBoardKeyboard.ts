@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useBoardStore } from '../stores/boardStore';
 import { useGameStore } from '../stores/gameStore';
+import { usePreviewStore } from '../stores/previewStore';
 
 export function useBoardKeyboard() {
   useEffect(() => {
@@ -19,7 +20,14 @@ export function useBoardKeyboard() {
         return;
       }
       const store = useBoardStore.getState();
-      const actions: Record<string, () => void> = {
+      const { preview, step, close } = usePreviewStore.getState();
+      const previewActions: Record<string, () => void> = {
+        ArrowLeft: () => step(-1),
+        ArrowRight: () => step(1),
+        Escape: close,
+        f: store.flip,
+      };
+      const boardActions: Record<string, () => void> = {
         ArrowLeft: store.previous,
         ArrowRight: store.next,
         ArrowUp: () => store.switchVariation(-1),
@@ -28,7 +36,7 @@ export function useBoardKeyboard() {
         End: store.goToEnd,
         f: store.flip,
       };
-      const action = actions[event.key];
+      const action = (preview ? previewActions : boardActions)[event.key];
       if (!action) return;
       event.preventDefault();
       action();
