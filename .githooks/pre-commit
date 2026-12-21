@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse le commit si des secrets ou fichiers sensibles sont indexés.
+exec node scripts/check-secrets.cjs

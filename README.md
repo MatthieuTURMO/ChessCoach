@@ -31,6 +31,25 @@ Les données (parties, rapports, cache d'analyse) sont stockées dans le navigat
 chaque adresse : les parties enregistrées sur `localhost:5173` n'apparaissent pas sur le site publié,
 et inversement. Pour passer une partie de l'un à l'autre, utiliser l'export et l'import PGN.
 
+## Protection contre les fuites de secrets
+
+Le dépôt étant public, chaque commit est vérifié par `scripts/check-secrets.cjs` : fichiers interdits
+(`.env`, clés et certificats, clés SSH, `credentials*.json`, `.claude/settings.local.json`,
+`*.local`) et motifs de secrets dans le contenu indexé (clés d'API Anthropic, OpenAI, Google, AWS,
+jetons GitHub, Slack, npm et JWT, clés privées, URL avec identifiants, mots de passe écrits en dur).
+Les fichiers de plus de 1 Mo sont signalés sans bloquer.
+
+- Le hook git `.githooks/pre-commit` s'applique à tous les commits ; `npm install` l'active
+  (`git config core.hooksPath .githooks`).
+- `npm run check-secrets` vérifie les fichiers indexés, `node scripts/check-secrets.cjs --all` tous
+  les fichiers suivis.
+- Faux positif : ajouter le commentaire `secret-scan:ignore` sur la ligne concernée.
+- Contournement volontaire, à éviter : `git commit --no-verify`.
+
+Avec Claude Code, le sous-agent `secret-guard` (`.claude/agents/`) relit en plus les changements
+avant chaque commit pour repérer ce que les motifs ne voient pas (données personnelles, chemins
+locaux, parties privées), et un hook de `.claude/settings.json` lance le même scanner.
+
 ## Régler les niveaux
 
 Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de recherche.

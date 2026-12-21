@@ -15,7 +15,9 @@
     "preview": "node scripts/run.cjs vite preview",
     "typecheck": "node scripts/run.cjs tsc --noEmit",
     "test": "node scripts/run.cjs vitest run",
-    "test:watch": "node scripts/run.cjs vitest"
+    "test:watch": "node scripts/run.cjs vitest",
+    "check-secrets": "node scripts/check-secrets.cjs",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@lichess-org/chessground": "10.5.0",

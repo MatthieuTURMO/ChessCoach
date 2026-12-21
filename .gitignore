@@ -4,3 +4,9 @@ public/engine/
 *.local
 *.log
 .vite/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+*.pem
+*.key

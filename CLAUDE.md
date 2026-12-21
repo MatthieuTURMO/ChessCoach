@@ -27,6 +27,7 @@ Vite refuses to start a second dev server for this project: the user often has o
 - Moves are stored as standard UCI (castling is `e1g1`) and English SAN. Translate SAN only for display, with `localizeSan`.
 - Thresholds and tunable values belong in `src/config/`, not inline.
 - No chess or business logic in React components.
+- Before every commit, stage the files, run the `secret-guard` subagent (`.claude/agents/secret-guard.md`) and commit only if it answers VALIDÉ. The git `pre-commit` hook (`.githooks/`, enabled by `npm install`) and a Claude Code `PreToolUse` hook also run `scripts/check-secrets.cjs`; never bypass them with `--no-verify`. That script must stay compatible with Node 10.
 - The project is developed in phases, one commit each, and the user approves each phase before it starts. The current phase is stated at the top of `README.md`.
 
 ## Privacy and fair-play constraints
