@@ -25,6 +25,7 @@ import { MoveFeedback } from '../panels/MoveFeedback';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
 import { OpeningPanel } from '../panels/OpeningPanel';
+import { ReasonLine } from '../panels/ReasonLine';
 import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
@@ -163,7 +164,7 @@ export function BoardScreen() {
               orientation={orientation}
               movable={preview ? null : movable}
               arrows={arrows}
-              shapes={preview ? NO_SHAPES : node.shapes}
+              shapes={preview ? (preview.index === preview.reason?.focus ? preview.reason.marks : NO_SHAPES) : node.shapes}
               onDraw={analyzed && !preview ? drawOnNode : null}
               onMove={playMove}
             />
@@ -172,13 +173,18 @@ export function BoardScreen() {
         {player(orientation)}
         {navigation('mt-2 lg:hidden')}
         {preview ? (
-          <div role="status" className="mt-2 flex items-center gap-2 text-sm">
-            <span className="mr-auto font-medium text-variation">
-              {t('previewing', { index: preview.index + 1, total: preview.moves.length })}
-            </span>
-            <Button className="py-1" aria-label={t('previewPrevious')} onClick={() => stepPreview(-1)}>{ICONS.previous}</Button>
-            <Button className="py-1" aria-label={t('previewNext')} disabled={!nextUci} onClick={() => stepPreview(1)}>{ICONS.next}</Button>
-            <Button className="py-1" variant="variation" onClick={closePreview}>{t('closePreview')}</Button>
+          <div role="status" className="mt-2 space-y-1 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="mr-auto font-medium text-variation">
+                {t(preview.reason ? 'reasonPreview' : 'previewing', { index: preview.index + 1, total: preview.moves.length })}
+              </span>
+              <Button className="py-1" aria-label={t('previewPrevious')} onClick={() => stepPreview(-1)}>{ICONS.previous}</Button>
+              <Button className="py-1" aria-label={t('previewNext')} disabled={!nextUci} onClick={() => stepPreview(1)}>{ICONS.next}</Button>
+              <Button className="py-1" variant="variation" onClick={closePreview}>
+                {t(preview.reason ? 'backToPosition' : 'closePreview')}
+              </Button>
+            </div>
+            {preview.reason && <ReasonLine preview={preview} reason={preview.reason} />}
           </div>
         ) : (
         <p role="status" className="mt-2 flex min-h-7 items-center gap-2 text-sm">

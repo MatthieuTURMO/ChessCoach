@@ -1,6 +1,7 @@
 import type { MoveVerdict } from '../analysis/classify';
 import type { PositionEval } from '../analysis/evaluation';
 import type { Role, SquareName } from '../domain/chess/position';
+import type { Shape } from '../domain/tree/types';
 import type { MoveTime } from '../report/time';
 
 export type Theme = 'tactics' | 'positional' | 'opening' | 'endgame' | 'time';
@@ -88,11 +89,24 @@ export type Motif = Fact['motif'];
 /** Défaut du coup joué, apport du meilleur coup, ou qualité du coup joué. */
 export type About = 'mistake' | 'improvement' | 'strength';
 
+/** Variante du moteur qui montre une raison sur l'échiquier. */
+export interface Demo {
+  /** Ligne du coup joué (qui commence par lui) ou du meilleur coup. */
+  line: 'played' | 'best';
+  /** Coups UCI depuis la position qui précède le coup commenté. */
+  moves: string[];
+  /** Indice dans `moves` de la position où le motif se voit. */
+  focus: number;
+  /** Cases et flèches à dessiner sur cette position. */
+  marks: Shape[];
+}
+
 export interface Reason {
   about: About;
   theme: Theme;
   motif: Motif;
   text: string;
+  demo?: Demo;
 }
 
 export interface Explanation {

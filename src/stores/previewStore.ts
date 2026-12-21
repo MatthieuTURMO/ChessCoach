@@ -1,15 +1,18 @@
 import { create } from 'zustand';
 import type { PlayedMove } from '../domain/chess/position';
-import type { NodeId } from '../domain/tree/types';
+import type { NodeId, Shape } from '../domain/tree/types';
 
 /** Suite du moteur montrée sur l'échiquier sans toucher à la partie. */
 export interface Preview {
   /** Coup commenté auquel la suite se rapporte. */
   nodeId: NodeId;
-  line: 'played' | 'best';
+  /** `reason` : variante qui montre une raison du commentaire. */
+  line: 'played' | 'best' | 'reason';
   moves: readonly PlayedMove[];
   /** Coup affiché dans `moves`. */
   index: number;
+  /** Pour une raison : son texte, et le coup où son motif se voit avec ses marques. */
+  reason?: { text: string; focus: number; marks: readonly Shape[] };
 }
 
 interface PreviewState {

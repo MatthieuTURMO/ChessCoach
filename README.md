@@ -76,6 +76,13 @@ Si rien ne ressort, l'application le dit et montre les deux suites. Chaque raiso
 (tactique, positionnel, ouverture, finale). Un constat positionnel décrit ce que fait le coup ;
 ce n'est pas forcément la raison exacte de l'évaluation.
 
+Une raison tirée de la suite du moteur (matériel perdu ou gagné, avec son motif, mat, promotion)
+a un bouton « Afficher » : l'échiquier montre cette variante, placée sur le coup où le motif
+apparaît (par exemple la fourchette adverse), avec les pièces concernées entourées ou fléchées.
+On avance et recule dans la variante, puis « Revenir à la partie » retrouve la position du coup
+commenté ; la partie n'est pas modifiée. Disponible en entraînement et sur les parties terminées
+ou importées (`src/explain/demo.ts`).
+
 - Réglages : `src/config/explanation.ts`
 - Phrases : `src/i18n/explain.fr.ts`
 - Autre source d'explications : implémenter `ExplanationProvider` (`src/explain/types.ts`)

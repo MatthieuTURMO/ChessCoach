@@ -156,24 +156,34 @@ export function findTactic(
   color: Color,
   gain: number,
 ): { tactic: Tactic | null; via: string | null } {
+  const { tactic, via } = locateTactic(steps, color, gain);
+  return { tactic, via };
+}
+
+/** Comme `findTactic`, avec en plus l'indice dans `steps` du coup qui crée le motif. */
+export function locateTactic(
+  steps: readonly Step[],
+  color: Color,
+  gain: number,
+): { tactic: Tactic | null; via: string | null; at: number } {
   const first = steps.findIndex((step) => step.color === color);
   const opening = steps[first];
-  if (!opening) return { tactic: null, via: null };
+  if (!opening) return { tactic: null, via: null, at: -1 };
   const simple = hanging(opening);
   // Si le coup joué vient de prendre sur cette case, sa prise compte dans l'échange.
   const previous = steps[first - 1];
   const paid = previous?.to === opening.to && previous.captured ? PIECE_VALUE[previous.captured] : 0;
   const simpleGain = exchangeGain(opening.before, opening.to) - paid;
-  if (simple && simpleGain >= gain) return { tactic: simple, via: null };
+  if (simple && simpleGain >= gain) return { tactic: simple, via: null, at: first };
   for (let i = first; i < Math.min(steps.length, first + 2 * MAX_MOVES); i += 2) {
     const later = steps.slice(i + 1);
     for (const detect of [skewer, fork, discovered, lostDefender, pin, trapped]) {
       const tactic = detect(steps[i]!, later);
-      if (tactic) return { tactic, via: i === first ? null : steps[i]!.san };
+      if (tactic) return { tactic, via: i === first ? null : steps[i]!.san, at: i };
     }
   }
   // À un pion près, la prise reste la bonne explication.
-  return { tactic: simpleGain >= Math.max(1, gain - 1) ? simple : null, via: null };
+  return { tactic: simpleGain >= Math.max(1, gain - 1) ? simple : null, via: null, at: first };
 }
 
 /** En quoi le coup joué a rendu possible la prise de `target`. */

@@ -12,6 +12,7 @@ import { useAnalysisStore } from '../../stores/analysisStore';
 import { useBoardStore } from '../../stores/boardStore';
 import { usePreviewStore } from '../../stores/previewStore';
 import type { Preview } from '../../stores/previewStore';
+import type { Demo } from '../../explain/types';
 import { useExplanation } from '../useExplanation';
 import { VERDICT_STYLES } from '../verdictStyles';
 
@@ -68,15 +69,18 @@ export function MoveFeedback({ tree, nodeId, verdict }: Props) {
       </div>
       {explanation && explanation.reasons.length > 0 && (
         <ul data-testid="reasons" className="space-y-1">
-          {explanation.reasons.map(({ about, text }) => (
+          {explanation.reasons.map(({ about, text, demo }) => (
             <li key={text} className="flex gap-2">
               <span aria-hidden className={about === 'mistake' ? 'text-danger' : 'text-accent'}>
                 {about === 'mistake' ? '✗' : '✓'}
               </span>
-              <span>
+              <span className="min-w-0 flex-1">
                 {about === 'improvement' && <strong>{t('better')} </strong>}
                 {text}
               </span>
+              {demo && parent && (
+                <ShowReason nodeId={nodeId} fen={parent.fen} text={text} demo={demo} />
+              )}
             </li>
           ))}
         </ul>
@@ -141,5 +145,36 @@ function Line({ tree, nodeId, parentId, line, label, moves }: LineProps) {
         {t(added ? 'variationAdded' : 'addVariation')}
       </button>
     </div>
+  );
+}
+
+interface ShowReasonProps {
+  nodeId: NodeId;
+  /** Position qui précède le coup commenté, d'où part la variante. */
+  fen: string;
+  text: string;
+  demo: Demo;
+}
+
+/** Bouton qui montre sur l'échiquier la variante du moteur à l'origine d'une raison. */
+function ShowReason({ nodeId, fen, text, demo }: ShowReasonProps) {
+  const { preview, show } = usePreviewStore();
+  const moves = useMemo(() => playLine(fen, demo.moves), [fen, demo.moves]);
+  if (demo.focus >= moves.length) return null;
+  const active = preview?.nodeId === nodeId && preview.line === 'reason' && preview.reason?.text === text;
+  return (
+    <button
+      type="button"
+      title={t('showReasonTitle')}
+      aria-pressed={active}
+      onClick={() =>
+        show({ nodeId, line: 'reason', moves, index: demo.focus, reason: { text, focus: demo.focus, marks: demo.marks } })
+      }
+      className={`shrink-0 self-start rounded-md border border-variation/60 px-2 py-0.5 text-xs ${
+        active ? 'bg-variation text-on-accent' : 'text-variation hover:bg-variation/10'
+      }`}
+    >
+      {t('showReason')}
+    </button>
   );
 }
