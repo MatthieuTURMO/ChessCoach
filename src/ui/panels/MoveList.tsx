@@ -19,8 +19,16 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
   const rows = useMemo(() => notationRows(tree), [tree]);
   const list = useRef<HTMLDivElement>(null);
 
+  // Défile la liste seule : scrollIntoView ferait aussi défiler la page, ce qui
+  // décale l'échiquier à chaque coup sur téléphone.
   useEffect(() => {
-    list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    const box = list.current;
+    const item = box?.querySelector<HTMLElement>('[aria-current]');
+    if (!box || !item) return;
+    const top = item.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const bottom = top + item.offsetHeight;
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
   }, [currentId]);
 
   const move = (id: NodeId, label = '') => {

@@ -133,6 +133,17 @@ export function BoardScreen() {
     );
   };
 
+  /** Boutons de navigation : sous l'échiquier sur téléphone, dans le panneau sur grand écran. */
+  const navigation = (className: string) => (
+    <div className={`flex gap-2 ${className}`}>
+      <IconButton label={t('start')} disabled={atStart} onClick={leavePreview(board.goToStart)}>{ICONS.start}</IconButton>
+      <IconButton label={t('previous')} disabled={atStart} onClick={leavePreview(board.previous)}>{ICONS.previous}</IconButton>
+      <IconButton label={t('next')} disabled={atEnd} onClick={leavePreview(board.next)}>{ICONS.next}</IconButton>
+      <IconButton label={t('end')} disabled={atEnd} onClick={leavePreview(board.goToEnd)}>{ICONS.end}</IconButton>
+      <IconButton label={t('flip')} onClick={board.flip}>⇅</IconButton>
+    </div>
+  );
+
   return (
     <main className={`mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start justify-center gap-5 p-4 ${
       analyzed
@@ -159,6 +170,7 @@ export function BoardScreen() {
           </div>
         </div>
         {player(orientation)}
+        {navigation('mt-2 lg:hidden')}
         {preview ? (
           <div role="status" className="mt-2 flex items-center gap-2 text-sm">
             <span className="mr-auto font-medium text-variation">
@@ -250,14 +262,8 @@ export function BoardScreen() {
               {t('backToGame')}
             </Button>
           )}
-          <div className="flex gap-2">
-            <IconButton label={t('start')} disabled={atStart} onClick={leavePreview(board.goToStart)}>{ICONS.start}</IconButton>
-            <IconButton label={t('previous')} disabled={atStart} onClick={leavePreview(board.previous)}>{ICONS.previous}</IconButton>
-            <IconButton label={t('next')} disabled={atEnd} onClick={leavePreview(board.next)}>{ICONS.next}</IconButton>
-            <IconButton label={t('end')} disabled={atEnd} onClick={leavePreview(board.goToEnd)}>{ICONS.end}</IconButton>
-            <IconButton label={t('flip')} onClick={board.flip}>⇅</IconButton>
-          </div>
-          <p className="text-center text-xs text-muted">{t('keyboardHint')}</p>
+          {navigation('hidden lg:flex')}
+          <p className="hidden text-center text-xs text-muted lg:block">{t('keyboardHint')}</p>
         </div>
       </aside>
       {playFrom && <PlayFromDialog fen={node.fen} onClose={() => setPlayFrom(false)} />}
