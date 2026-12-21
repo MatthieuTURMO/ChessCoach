@@ -176,11 +176,15 @@ describe('file d’analyses de parties', () => {
   });
   it('s’annule, et un échec n’empêche pas la partie suivante', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Les évaluations attendent l'annulation de la première partie : sinon, sur une machine
+    // rapide, elle se termine entre deux vérifications de vi.waitFor.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => { release = resolve; });
     const evaluators = (): Evaluator[] => [{
       evaluate: (fen, signal) =>
         new Promise((resolve, reject) => {
           signal.addEventListener('abort', () => reject(signal.reason));
-          setTimeout(() => resolve(evaluation(fen)), 5);
+          void released.then(() => setTimeout(() => resolve(evaluation(fen)), 5));
         }),
       dispose() {},
     }];
@@ -192,6 +196,7 @@ describe('file d’analyses de parties', () => {
     store.getState().cancel('retirée');
     await vi.waitFor(() => expect(store.getState().jobs[0]?.total).toBe(5));
     store.getState().cancel('annulée');
+    release();
     await vi.waitFor(async () => expect(await db.reports.count()).toBe(1));
     await vi.waitFor(() => expect(store.getState().jobs.map((j) => [j.id, j.status])).toEqual([['illisible', 'failed']]));
     expect((await db.reports.toArray())[0]!.id).toBe('bonne');
