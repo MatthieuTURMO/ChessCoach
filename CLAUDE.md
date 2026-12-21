@@ -17,6 +17,8 @@ npm run build        # typecheck + static site in dist/
 
 There is no linter. All scripts go through `scripts/run.cjs`, which finds the Node 24 installed by fnm (`.node-version`) even when the terminal's default Node is much older. That launcher and `scripts/copy-engine.cjs` must stay compatible with Node 10 (CommonJS, plain syntax). `predev`/`prebuild` copy the Stockfish files from `node_modules` to the git-ignored `public/engine/`.
 
+Every push to `main` runs `.github/workflows/deploy.yml` (tests, build, GitHub Pages deployment). The built site uses relative paths (`base: './'`), so runtime assets must be loaded through `import.meta.env.BASE_URL`, never from `/`.
+
 Vite refuses to start a second dev server for this project: the user often has one running on 5173.
 
 ## Conventions

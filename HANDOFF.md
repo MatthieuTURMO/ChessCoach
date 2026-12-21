@@ -21,16 +21,8 @@ Application web 100 % locale, sans serveur ni abonnement, pour un joueur amateur
 ## 2. État actuel
 
 - 189 tests unitaires passent, la compilation passe, et les scénarios navigateur des phases 2 à 7 et des sons passent sur la version compilée (dernier passage complet en fin de phase 7).
-- Branche `main`, aucun dépôt distant.
-
-**Fichiers non enregistrés dans git**
-
-| Fichier | Situation |
-|---|---|
-| `public/sounds/{move,capture,check,promotion}.mp3` | Remplacés par l'utilisateur, origine inconnue. Ne pas les écraser ni les enregistrer sans son accord. |
-| `CLAUDE.md`, `HANDOFF.md` | Créés après la phase 7, en attente de son accord pour le commit. |
-
-`public/sounds/README.md` attribue encore ces quatre sons à Lichess (AGPL), ce qui n'est plus exact. À corriger une fois leur origine connue, et en tout cas avant de distribuer le projet.
+- Branche `main`, publiée sur un dépôt GitHub public. Chaque push sur `main` déploie le site sur GitHub Pages (`.github/workflows/deploy.yml`, voir `README.md`).
+- Les sons de `public/sounds/` sont bien ceux de Lichess, confirmé par l'utilisateur : `public/sounds/README.md` est exact.
 
 ## 3. Ce qui a été fait
 
@@ -155,6 +147,5 @@ Piste : les déplacer dans le projet avant la phase 8, par exemple dans `tests/e
 
 ## 8. Prochaine action
 
-1. Demander à l'utilisateur s'il veut enregistrer `CLAUDE.md` et `HANDOFF.md`, et d'où viennent ses quatre sons.
-2. Obtenir son accord pour la phase 8.
-3. Commencer par tester l'API d'import de Lichess depuis un navigateur, car c'est la principale inconnue. Utiliser une partie fictive : l'envoi la publie sur Lichess, donc demander son accord avant.
+1. Obtenir son accord pour la phase 8.
+2. Commencer par tester l'API d'import de Lichess depuis un navigateur, car c'est la principale inconnue. Utiliser une partie fictive : l'envoi la publie sur Lichess, donc demander son accord avant.

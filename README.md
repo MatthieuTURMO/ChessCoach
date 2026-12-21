@@ -17,6 +17,20 @@ npm test
 npm run build    # site statique dans dist/
 ```
 
+## Publier sur GitHub Pages
+
+Le workflow `.github/workflows/deploy.yml` lance les tests, compile le site et le publie à chaque
+push sur `main` (ou à la main depuis l'onglet Actions). Réglage à faire une seule fois dans le
+dépôt : Settings → Pages → Build and deployment → Source : **GitHub Actions**. Le site est ensuite à
+l'adresse `https://<pseudo>.github.io/<dépôt>/`.
+
+Le site compilé utilise des chemins relatifs : il fonctionne dans ce sous-dossier sans réglage, et
+`npm run dev` reste inchangé en local.
+
+Les données (parties, rapports, cache d'analyse) sont stockées dans le navigateur et propres à
+chaque adresse : les parties enregistrées sur `localhost:5173` n'apparaissent pas sur le site publié,
+et inversement. Pour passer une partie de l'un à l'autre, utiliser l'export et l'import PGN.
+
 ## Régler les niveaux
 
 Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de recherche.
