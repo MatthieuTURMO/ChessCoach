@@ -102,3 +102,23 @@ button:disabled {
 .cg-wrap coords.files coord {
   padding-right: 2px;
 }
+
+/* La pastille de verdict apparaît une fois la pièce arrivée sur sa case. */
+.move-badge {
+  animation: move-badge-in 220ms ease-out 160ms both;
+}
+@keyframes move-badge-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .move-badge {
+    animation: none;
+  }
+}

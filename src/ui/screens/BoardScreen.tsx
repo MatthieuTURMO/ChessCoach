@@ -11,6 +11,9 @@ import { useBoardStore } from '../../stores/boardStore';
 import { evalOf, feedbackNodeId, useAnalysisStore } from '../../stores/analysisStore';
 import { canAnalyze, movableSide, useGameStore } from '../../stores/gameStore';
 import { Board } from '../board/Board';
+import type { MoveBadge } from '../board/Board';
+import type { SquareName } from '../../domain/chess/position';
+import { markKind, moveMark } from '../verdictStyles';
 import { EvalBar } from '../board/EvalBar';
 import { OpeningLine } from '../board/OpeningLine';
 import { PlayerBar } from '../board/PlayerBar';
@@ -68,6 +71,19 @@ export function BoardScreen() {
     () => (analyzed ? classifyTree(tree, analysis.evals) : {}),
     [analyzed, tree, analysis.evals],
   );
+  const badge = useMemo<MoveBadge | null>(() => {
+    // Pendant un aperçu, la position montrée n'est pas celle du coup jugé.
+    if (preview || !node.uci) return null;
+    const mark = moveMark(node.nags, verdicts[node.id]);
+    if (!mark?.badge) return null;
+    const kind = markKind(mark);
+    return {
+      square: node.uci.slice(2, 4) as SquareName,
+      glyph: mark.badge,
+      bg: mark.bg,
+      label: kind ? t(kind) : mark.glyph,
+    };
+  }, [preview, node, verdicts]);
   const { bestMoves } = analysis;
   const nextUci = preview?.moves[preview.index + 1]?.uci;
   const arrows = useMemo(() => {
@@ -167,6 +183,7 @@ export function BoardScreen() {
               shapes={preview ? (preview.index === preview.reason?.focus ? preview.reason.marks : NO_SHAPES) : node.shapes}
               onDraw={analyzed && !preview ? drawOnNode : null}
               onMove={playMove}
+              badge={badge}
             />
           </div>
         </div>

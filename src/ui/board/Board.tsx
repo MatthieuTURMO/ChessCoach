@@ -24,6 +24,16 @@ interface Props {
   /** null : dessin désactivé. */
   onDraw: ((shapes: Shape[]) => void) | null;
   onMove(uci: string): void;
+  /** Pastille du verdict, posée sur la case d'arrivée du dernier coup. */
+  badge?: MoveBadge | null;
+}
+
+export interface MoveBadge {
+  square: SquareName;
+  glyph: string;
+  /** Classe de fond de la pastille. */
+  bg: string;
+  label: string;
 }
 
 const ROLE_LETTER: Record<PromotionRole, string> = {
@@ -38,12 +48,21 @@ const ARROW_STYLES = [
 
 const DRAW_COLORS: readonly string[] = ['green', 'red', 'yellow', 'blue'];
 
+/** Coin haut-droit de la case, en pourcentage de l'échiquier. */
+function cornerOf(square: SquareName, orientation: Color) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const col = orientation === 'white' ? file : 7 - file;
+  const row = orientation === 'white' ? 7 - rank : rank;
+  return { left: (col + 1) * 12.5, top: row * 12.5, right: col === 7, top0: row === 0 };
+}
+
 function toShape({ orig, dest, brush = 'green' }: DrawShape): Shape {
   const color = DRAW_COLORS.includes(brush) ? (brush as Shape['color']) : 'green';
   return { color, from: orig, to: dest ?? orig };
 }
 
-export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDraw, onMove }: Props) {
+export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDraw, onMove, badge }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const [pending, setPending] = useState<{ from: SquareName; to: SquareName } | null>(null);
@@ -115,8 +134,10 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
   }, [shapes, onDraw, config]);
 
   return (
-    <div className="relative aspect-square w-full">
+    <div className="@container relative aspect-square w-full">
       <div ref={host} className="h-full w-full" data-testid="board" />
+      {/* La clé rejoue l'apparition à chaque coup. */}
+      {badge && <Badge key={fen} badge={badge} orientation={orientation} />}
       {pending && (
         <PromotionDialog
           color={turnOf(fen)}
@@ -129,5 +150,27 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
         />
       )}
     </div>
+  );
+}
+
+function Badge({ badge, orientation }: { badge: MoveBadge; orientation: Color }) {
+  const corner = cornerOf(badge.square, orientation);
+  // Déborde de la case comme une étiquette, sauf au bord de l'échiquier.
+  const x = corner.right ? '-100%' : '-55%';
+  const y = corner.top0 ? '0' : '-45%';
+  return (
+    <span
+      role="img"
+      aria-label={badge.label}
+      title={badge.label}
+      style={{ left: `${corner.left}%`, top: `${corner.top}%`, translate: `${x} ${y}` }}
+      className="pointer-events-none absolute z-10"
+    >
+      <span
+        className={`move-badge flex size-[5cqw] items-center justify-center rounded-full font-bold leading-none text-[2.6cqw] text-on-accent shadow-md ring-2 ring-black/25 ${badge.bg}`}
+      >
+        {badge.glyph}
+      </span>
+    </span>
   );
 }
