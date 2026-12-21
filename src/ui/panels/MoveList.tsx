@@ -6,7 +6,7 @@ import { getNode } from '../../domain/tree/tree';
 import type { GameTree, NodeId } from '../../domain/tree/types';
 import type { MoveVerdict } from '../../analysis/classify';
 import { locale, t } from '../../i18n';
-import { NAG_STYLES, VERDICT_STYLES } from '../verdictStyles';
+import { moveMark } from '../verdictStyles';
 
 interface Props {
   tree: GameTree;
@@ -34,10 +34,7 @@ export function MoveList({ tree, currentId, verdicts, onSelect }: Props) {
   const move = (id: NodeId, label = '') => {
     const node = getNode(tree, id);
     const current = id === currentId;
-    // Une annotation manuelle prime sur le verdict du moteur.
-    const nag = node.nags.find((n) => NAG_STYLES[n]);
-    const verdict = verdicts[id];
-    const mark = nag ? NAG_STYLES[nag] : verdict && VERDICT_STYLES[verdict.kind];
+    const mark = moveMark(node.nags, verdicts[id]);
     const color = current
       ? 'bg-accent text-on-accent'
       : node.origin === 'user'

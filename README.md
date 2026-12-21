@@ -61,6 +61,11 @@ Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de rec
 - `src/config/classification.ts` : seuils d'imprécision, d'erreur et de gaffe, exprimés en points
   de probabilité de gain perdus (formule de Lichess).
 
+Le verdict du coup affiché apparaît aussi sur l'échiquier, en pastille dans le coin de la case
+d'arrivée de la pièce : `!!` brillant, `!` critique, `★` meilleur coup, `?!` imprécision, `?`
+erreur, `??` gaffe (les coups excellents ou bons n'en ont pas). Une annotation manuelle remplace
+le verdict du moteur. Rien n'est affiché tant qu'une partie normale n'est pas terminée.
+
 Les évaluations sont conservées dans IndexedDB (base `chesscoach`). Elles ne tiennent pas compte
 de l'historique : une nulle par répétition n'est pas vue par l'analyse.
 
