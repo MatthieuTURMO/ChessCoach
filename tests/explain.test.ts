@@ -211,3 +211,46 @@ describe('explications', () => {
     expect(describeHint(fact)).toBe('Cherche une fourchette.');
   });
 });
+
+describe('variante en cause', () => {
+  it('montre la fourchette permise au coup où elle apparaît', () => {
+    const { reasons } = explain(
+      'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'f3e5',
+      [cp(150), 'd8g5 c4f7 e8d8 e1g1 g5e5 c2c3 d4e6 d2d3 e5f6 f7h5'],
+      [cp(40), 'e1g1 d4f3 d1f3 d8f6 f3g3 c7c6 d2d4 e5d4 b1d2 f6g6'],
+    );
+    // La ligne commence par le coup joué ; Dg5 est le deuxième coup.
+    expect(reasons[0]!.demo).toMatchObject({
+      line: 'played',
+      focus: 1,
+      marks: [
+        { color: 'red', from: 'g5', to: 'e5' },
+        { color: 'red', from: 'g5', to: 'g2' },
+      ],
+    });
+    expect(reasons[0]!.demo!.moves.slice(0, 2)).toEqual(['f3e5', 'd8g5']);
+  });
+  it('montre la prise juste avant qu’elle soit jouée', () => {
+    const { reasons } = explain(
+      '4k3/7p/8/3n4/8/8/8/3RK3 b - - 0 1', 'h7h6', [cp(600), 'd1d5 e8e7 d5e5'], [cp(-200), 'd5f6 e1e2'],
+    );
+    expect(reasons[0]!.demo).toMatchObject({ line: 'played', focus: 0, marks: [{ from: 'd5', to: 'd5' }] });
+    // Sauver le cavalier est un constat positionnel : rien à montrer.
+    expect(reasons[1]!.demo).toBeUndefined();
+  });
+  it('montre le mat permis et le mat manqué', () => {
+    const allowed = explain('6k1/5ppp/8/6b1/8/8/5PPP/3R2K1 b - - 0 1', 'g5f4', [mate(1), 'd1d8'], [cp(0), 'h7h6']);
+    expect(allowed.reasons[0]!.demo).toMatchObject({
+      line: 'played', moves: ['g5f4', 'd1d8'], focus: 1, marks: [{ color: 'red', from: 'g8', to: 'g8' }],
+    });
+    const missed = explain('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'a1b1', [cp(-500), 'h7h6'], [mate(1), 'a1a8']);
+    expect(missed.reasons[0]!.demo).toMatchObject({ line: 'best', moves: ['a1a8'], focus: 0 });
+  });
+  it('pas de variante pour une raison positionnelle', () => {
+    const { reasons } = explain(
+      'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      'e1e2', [cp(90), 'g8f6 d2d3 d7d6'], [cp(30), 'e1g1 g8f6 d2d3'],
+    );
+    expect(reasons.every((r) => r.demo === undefined)).toBe(true);
+  });
+});

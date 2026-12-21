@@ -1,12 +1,13 @@
 import { EXPLANATION } from '../config/explanation';
 import { describeFact } from '../i18n/explain.fr';
 import { positionFromFen } from '../domain/chess/position';
+import { demoFor } from './demo';
 import { balanceOf, other, outcome, walkLine } from './line';
 import type { Step } from './line';
 import { assets, drawbacks, mateThreat, phaseOf } from './positional';
 import { findTactic, hangingCause, matePattern } from './tactics';
 import type {
-  About, Explanation, ExplanationInput, ExplanationProvider, Fact, Motif, Theme,
+  About, Explanation, ExplanationInput, ExplanationProvider, Fact, Motif, Reason, Theme,
 } from './types';
 import type { Score } from '../engine/score';
 
@@ -188,12 +189,16 @@ export function explainMove(input: ExplanationInput): Explanation {
     best: lines.best[0]?.san ?? '',
   };
   const reasons = groups.flatMap(([about, facts]) =>
-    facts.map((fact) => ({
-      about,
-      motif: fact.motif,
-      theme: themeOf(fact.motif, input.fenBefore),
-      text: describeFact(fact, about, context),
-    })),
+    facts.map((fact): Reason => {
+      const demo = demoFor(fact, about, lines);
+      return {
+        about,
+        motif: fact.motif,
+        theme: themeOf(fact.motif, input.fenBefore),
+        text: describeFact(fact, about, context),
+        ...(demo && { demo }),
+      };
+    }),
   );
   return { theme: reasons[0]?.theme ?? themeOf('unclear', input.fenBefore), reasons };
 }
