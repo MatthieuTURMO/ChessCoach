@@ -181,7 +181,7 @@ export function BoardScreen() {
               movable={preview ? null : movable}
               arrows={arrows}
               shapes={preview ? (preview.index === preview.reason?.focus ? preview.reason.marks : NO_SHAPES) : node.shapes}
-              onDraw={analyzed && !preview ? drawOnNode : null}
+              onDraw={preview ? null : drawOnNode}
               onMove={playMove}
               badge={badge}
             />

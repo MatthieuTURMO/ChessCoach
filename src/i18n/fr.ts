@@ -20,7 +20,7 @@ export const fr = {
   rook: 'Tour',
   bishop: 'Fou',
   knight: 'Cavalier',
-  keyboardHint: '← → naviguer · ↑ ↓ changer de variante · F retourner',
+  keyboardHint: '← → naviguer · ↑ ↓ changer de variante · F retourner · Échap effacer les flèches',
 
   newGame: 'Nouvelle partie',
   newGameHint: 'Joue contre Stockfish au niveau de ton choix.',

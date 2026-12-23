@@ -50,6 +50,16 @@ Avec Claude Code, le sous-agent `secret-guard` (`.claude/agents/`) relit en plus
 avant chaque commit pour repérer ce que les motifs ne voient pas (données personnelles, chemins
 locaux, parties privées), et un hook de `.claude/settings.json` lance le même scanner.
 
+## Dessiner sur l'échiquier
+
+Dans tous les modes, y compris pendant une partie normale contre le robot, un glisser au clic droit
+dessine une flèche orange et un clic droit entoure une case. Maj dessine en rouge, Alt en bleu, les
+deux en vert. Couleurs, épaisseur et transparence se règlent dans `src/config/drawing.ts`.
+
+- Une flèche qui suit le déplacement d'un cavalier est tracée en angle droit.
+- Redessiner la même flèche l'efface ; Échap efface tous les dessins de la position affichée.
+- Les dessins sont propres à chaque position, enregistrés avec la partie et exportés en PGN.
+
 ## Régler les niveaux
 
 Tout est dans `src/config/levels.ts` : nom, Elo affiché, force et budget de recherche.

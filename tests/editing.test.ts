@@ -56,6 +56,21 @@ describe('annuler et refaire', () => {
     play('d2d4');
     expect(board().future).toEqual([]);
   });
+  it('garde plusieurs flèches par pièce et les efface d’un coup', () => {
+    const drawn = [
+      { color: 'green', from: 'g1', to: 'f3' },
+      { color: 'blue', from: 'g1', to: 'h3' },
+      { color: 'red', from: 'g1', to: 'g1' },
+    ] as const;
+    const shapes = () => getNode(board().tree, 'root').shapes;
+    board().draw('root', drawn);
+    expect(shapes()).toEqual(drawn);
+    board().draw('root', []);
+    expect(shapes()).toEqual([]);
+    // Effacer une position sans dessin n'ajoute rien à l'historique.
+    board().draw('root', []);
+    expect(board().past).toHaveLength(2);
+  });
   it('regroupe la frappe d’un commentaire', () => {
     play('e2e4');
     const id = board().currentId;

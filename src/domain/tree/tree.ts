@@ -209,8 +209,10 @@ export const setClock = (tree: GameTree, id: NodeId, clockMs: number) =>
 export const setComment = (tree: GameTree, id: NodeId, comment: string) =>
   patchNode(tree, id, { comment: comment || undefined });
 
-export const setShapes = (tree: GameTree, id: NodeId, shapes: readonly Shape[]) =>
-  patchNode(tree, id, { shapes });
+export function setShapes(tree: GameTree, id: NodeId, shapes: readonly Shape[]): GameTree {
+  if (shapes.length === 0 && getNode(tree, id).shapes.length === 0) return tree;
+  return patchNode(tree, id, { shapes });
+}
 
 export const setHeader = (tree: GameTree, name: string, value: string): GameTree => ({
   ...tree,
