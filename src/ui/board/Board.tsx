@@ -1,7 +1,7 @@
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Config } from '@lichess-org/chessground/config';
-import type { DrawShape } from '@lichess-org/chessground/draw';
+import type { DrawBrush, DrawBrushes, DrawShape } from '@lichess-org/chessground/draw';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   checkedKingSquare, legalDests, needsPromotion, turnOf,
@@ -9,6 +9,8 @@ import {
 import type { Color, PromotionRole, SquareName } from '../../domain/chess/position';
 import type { Shape } from '../../domain/tree/types';
 import type { EngineArrow } from '../../analysis/arrows';
+import { DRAWING, DRAWING_COLORS, DRAWING_KEYS, ENGINE_ARROWS } from '../../config/drawing';
+import { watchKnightArrows } from './knightArrows';
 import { PromotionDialog } from './PromotionDialog';
 
 interface Props {
@@ -40,13 +42,29 @@ const ROLE_LETTER: Record<PromotionRole, string> = {
   queen: 'q', rook: 'r', bishop: 'b', knight: 'n',
 };
 
-const ARROW_STYLES = [
-  { brush: 'green', modifiers: { lineWidth: 12 } },
-  { brush: 'blue', modifiers: { lineWidth: 8 } },
-  { brush: 'yellow', modifiers: { lineWidth: 5 } },
-];
+/**
+ * Pinceaux que Chessground associe aux touches : aucune, Maj, Alt, Maj + Alt.
+ * Leur nom est imposé et ne dit rien de la couleur : voir DRAWING_KEYS.
+ */
+const KEY_BRUSHES = ['green', 'red', 'blue', 'yellow'] as const;
 
-const DRAW_COLORS: readonly string[] = ['green', 'red', 'yellow', 'blue'];
+const drawingBrush = (rank: number): DrawBrush => ({
+  key: `drawing${rank}`,
+  color: DRAWING_COLORS[DRAWING_KEYS[rank]!],
+  ...DRAWING,
+});
+
+const engineBrush = (rank: number) => `engine${rank}`;
+
+const BRUSHES: DrawBrushes = {
+  green: drawingBrush(0),
+  red: drawingBrush(1),
+  blue: drawingBrush(2),
+  yellow: drawingBrush(3),
+  ...Object.fromEntries(
+    ENGINE_ARROWS.map((style, rank) => [engineBrush(rank), { key: engineBrush(rank), ...style }]),
+  ),
+};
 
 /** Coin haut-droit de la case, en pourcentage de l'échiquier. */
 function cornerOf(square: SquareName, orientation: Color) {
@@ -57,8 +75,8 @@ function cornerOf(square: SquareName, orientation: Color) {
   return { left: (col + 1) * 12.5, top: row * 12.5, right: col === 7, top0: row === 0 };
 }
 
-function toShape({ orig, dest, brush = 'green' }: DrawShape): Shape {
-  const color = DRAW_COLORS.includes(brush) ? (brush as Shape['color']) : 'green';
+function toShape({ orig, dest, brush }: DrawShape): Shape {
+  const color = DRAWING_KEYS[KEY_BRUSHES.findIndex((name) => name === brush)] ?? DRAWING_KEYS[0]!;
   return { color, from: orig, to: dest ?? orig };
 }
 
@@ -94,14 +112,18 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
   }, [fen, lastUci, orientation, movable, onMove]);
 
   useLayoutEffect(() => {
+    const unwatch = watchKnightArrows(host.current!);
     api.current = Chessground(host.current!, {
       animation: { duration: 180 },
       premovable: { enabled: false },
       draggable: { showGhost: true },
       // Sinon, cliquer une pièce pour jouer effacerait les dessins enregistrés.
-      drawable: { eraseOnMovablePieceClick: false },
+      drawable: { eraseOnMovablePieceClick: false, brushes: BRUSHES },
     });
-    return () => api.current?.destroy();
+    return () => {
+      unwatch();
+      api.current?.destroy();
+    };
   }, []);
 
   useEffect(() => {
@@ -113,7 +135,7 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
   // un glisser-déposer ni fermer le choix de promotion.
   useEffect(() => {
     api.current?.setAutoShapes(
-      arrows.map(({ from, to }, rank) => ({ orig: from, dest: to, ...ARROW_STYLES[rank] })),
+      arrows.map(({ from, to }, rank) => ({ orig: from, dest: to, brush: engineBrush(rank) })),
     );
   }, [arrows, config]);
 
@@ -128,7 +150,7 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
       shapes.map(({ from, to, color }) => ({
         orig: from as SquareName,
         dest: from === to ? undefined : (to as SquareName),
-        brush: color,
+        brush: KEY_BRUSHES[DRAWING_KEYS.indexOf(color)],
       })),
     );
   }, [shapes, onDraw, config]);

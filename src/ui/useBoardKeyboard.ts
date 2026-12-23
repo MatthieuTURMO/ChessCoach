@@ -34,6 +34,7 @@ export function useBoardKeyboard() {
         ArrowDown: () => store.switchVariation(1),
         Home: store.goToStart,
         End: store.goToEnd,
+        Escape: () => store.draw(store.currentId, []),
         f: store.flip,
       };
       const action = (preview ? previewActions : boardActions)[event.key];
