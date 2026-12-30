@@ -7,10 +7,11 @@ import { Button } from './components/Button';
 import { BoardScreen } from './screens/BoardScreen';
 import { ChesscomScreen } from './screens/ChesscomScreen';
 import { Home } from './screens/Home';
+import { ProgressScreen } from './screens/ProgressScreen';
 import { SetupScreen } from './screens/SetupScreen';
 
 export function App() {
-  const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom'>('home');
+  const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom' | 'progress'>('home');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const saveFailed = useSaveStatus((s) => s.failed);
   const { enabled: soundOn, toggle: toggleSound } = useSoundStore();
@@ -49,9 +50,11 @@ export function App() {
           onOpenBoard={openBoard}
           onOpenSetup={() => setScreen('setup')}
           onOpenChesscom={() => setScreen('chesscom')}
+          onOpenProgress={() => setScreen('progress')}
         />
       )}
       {screen === 'chesscom' && <ChesscomScreen onOpenBoard={openBoard} />}
+      {screen === 'progress' && <ProgressScreen />}
       {screen === 'board' && <BoardScreen />}
       {screen === 'setup' && <SetupScreen onOpenBoard={openBoard} />}
     </div>

@@ -100,17 +100,14 @@ Les exigences viennent du cahier des charges. Les lignes « Point de départ » 
 - Déjà fait : sauvegarde automatique, reprise d'une partie, sons et leur coupure mémorisée.
 - Piste : proposer un export et un import de toutes les données, car vider les données du navigateur efface tout. Ce n'est pas demandé dans le cahier des charges.
 
-### Phase 10 : « Ma progression » et exercices
+### Phase 10 : « Ma progression » et exercices (faite)
 
-- [ ] Page alimentée par toutes les parties analysées, contre le robot et Chess.com.
-- [ ] Précision moyenne dans le temps.
-- [ ] Répartition des erreurs par thème (tactique, positionnel, ouverture, finale, temps).
-- [ ] Ouvertures les plus jouées et taux de réussite.
-- [ ] Exercices « trouve le bon coup » à partir des gaffes de l'utilisateur.
-- [ ] Erreurs récurrentes, par exemple « tu laisses souvent des pièces en prise en blitz ».
-- Point de départ : chaque faute du rapport porte déjà `theme`, `motif`, `bestUci` et le temps du coup. L'ouverture des parties Chess.com est dans la table `chesscomOpenings`.
-- Manque : le rapport ne contient ni le camp de l'utilisateur, ni la cadence, ni l'ouverture, ni la position. Il faut les retrouver dans `games`, `chesscomGames` et `chesscomPgns`, ou les ajouter au rapport avec une nouvelle version de la base et une solution pour les rapports existants.
-- À décider : accepter plusieurs bonnes réponses dans un exercice quand les premiers choix du moteur se valent.
+- Tout est fait : précision dans le temps, erreurs par thème, erreurs récurrentes, ouvertures, exercices.
+- Fichiers : `src/progress/progress.ts`, `src/stores/{progressStore,exerciseStore}.ts`, `src/ui/screens/ProgressScreen.tsx`, `src/ui/panels/{AccuracyChart,ExercisePanel}.tsx`, `src/config/progress.ts`.
+- Camp, cadence et ouverture sont retrouvés à la lecture dans `games`, `chesscomGames` et `chesscomOpenings` : la version de la base n'a pas changé.
+- `MoveReport.tactic` est nouveau. Les anciens rapports sont complétés à l'ouverture de la page, d'après les évaluations en cache.
+- Un exercice accepte tout coup que `classifyMove` ne juge pas fautif.
+- Non fait, car non demandé : mémoriser les exercices réussis, filtrer la page par cadence.
 
 ### Phase 11 (facultative) : explications enrichies par un LLM
 

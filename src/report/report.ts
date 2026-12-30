@@ -7,14 +7,14 @@ import type { Color } from '../domain/chess/position';
 import { gameLine } from '../domain/tree/tree';
 import type { GameTree } from '../domain/tree/types';
 import { explainMove } from '../explain/heuristicProvider';
-import type { Motif, Theme } from '../explain/types';
+import type { Motif, Tactic, Theme } from '../explain/types';
 import { gameAccuracy } from './accuracy';
 import { moveTimes } from './time';
 import type { MoveTime } from './time';
 
 export const isError = (kind: MoveClass) =>
   kind === 'inaccuracy' || kind === 'mistake' || kind === 'blunder';
-const isSerious = (kind: MoveClass) => kind === 'mistake' || kind === 'blunder';
+export const isSerious = (kind: MoveClass) => kind === 'mistake' || kind === 'blunder';
 
 export interface MoveReport {
   color: Color;
@@ -30,6 +30,8 @@ export interface MoveReport {
   /** Pour les fautes : thème et motif principaux, et première explication. */
   theme?: Theme;
   motif?: Motif;
+  /** null sans motif tactique ; absent des rapports antérieurs à la phase 10. */
+  tactic?: Tactic['kind'] | null;
   text?: string;
 }
 
@@ -93,7 +95,9 @@ export function buildReport(
         before.lines.length === 1 ||
         (before.lines.length >= 3 &&
           winPercent(first.score) - winPercent(last!.score) <= REPORT.time.simpleGap),
-      ...(reason && main && { theme: reason.theme, motif: main.motif, text: main.text }),
+      ...(reason && main && {
+        theme: reason.theme, motif: main.motif, tactic: main.tactic ?? null, text: main.text,
+      }),
     });
   }
 

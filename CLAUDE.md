@@ -49,6 +49,8 @@ Pure layers (`domain`, `analysis`, `explain`, `report`, `openings`, `chesscom`, 
 
 **From evaluation to feedback.** `analysis/classify.ts` turns win-probability loss (Lichess formula, not raw centipawns) into a verdict. `explain/heuristicProvider.ts` then compares the played and best lines using `tactics.ts` and `positional.ts`. It must only state what the engine line or the board confirms; when nothing is certain it says so. Other explanation sources implement `ExplanationProvider`. `report/report.ts` reuses both for whole games.
 
+**Progress.** `progress/progress.ts` is a pure layer too: statistics over `AnalyzedGame`s, which `progressStore` joins at read time from `reports`, `games` and the Chess.com tables (reports do not store the user's side). `exerciseStore` judges exercise moves with `classifyMove`, with its own engine.
+
 **Openings.** `openings/book.ts` builds a position-indexed book at runtime from the raw Lichess TSV files (do not edit them), loaded lazily and in slices by `openingStore`. Names stay in English internally (storage, sheet matching) and are translated for display by `names.fr.ts`. Sheets are Markdown files in `src/openings/ideas/`; tests check their opening names and that every move line is legal.
 
 **Persistence** (`src/db/database.ts`). Schema changes need a new `this.version(n)`; never alter an existing one. Imported Chess.com games use the id `chesscom:<uuid>` in `games` and `reports`, and their PGNs are stored apart from the list entries.

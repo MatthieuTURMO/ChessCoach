@@ -171,6 +171,26 @@ Désactivées par défaut. Si la case est cochée, la position affichée est env
 `explorer.lichess.org`. La base des parties d'amateurs demande un compte Lichess : elle n'est
 pas utilisée.
 
+## Ma progression
+
+La page « Ma progression », ouverte depuis l'accueil, résume toutes les parties analysées contre le
+robot et celles du pseudo Chess.com enregistré. Un PGN importé à la main n'y figure pas : rien ne dit
+quel camp était le tien.
+
+- **Précision moyenne** par semaine, ou par mois si l'historique dépasse 26 semaines.
+- **Erreurs et gaffes par thème**. Le temps n'est retenu comme thème que si aucune autre raison n'a été
+  trouvée ; « Sans raison simple » regroupe les fautes que l'analyse n'explique pas.
+- **Erreurs récurrentes**, par cadence : une même faute doit toucher au moins 3 parties et 20 % des
+  parties analysées de cette cadence. Le nombre de fautes et de parties est toujours affiché.
+- **Ouvertures les plus jouées**, par famille et par couleur. La réussite est la part des points
+  marqués, une nulle comptant pour moitié.
+- **Exercices** : les positions où tu as fait une gaffe, dans un ordre aléatoire. Tout coup que le
+  moteur ne classe pas comme une faute (moins de 5 points de probabilité de gain perdus) est accepté,
+  pas seulement le premier choix. Les résultats des exercices ne sont pas conservés.
+
+Réglages : `src/config/progress.ts`. À l'ouverture de la page, les rapports créés avant cette phase
+sont complétés à partir des évaluations en cache, sans changer leurs verdicts.
+
 ## Parties enregistrées
 
 Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
@@ -189,6 +209,8 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/chesscom/` : client de l'API, lecture des réponses et filtres
 - `src/openings/` : base d'ouvertures, reconnaissance, noms français et fiches
 - `src/report/` : précision, moments décisifs et temps par coup
+- `src/progress/` : statistiques sur l'ensemble des parties analysées, chargées par `progressStore` ;
+  les exercices sont dans `exerciseStore`
 - `src/db/` : base IndexedDB (Dexie) et cache des évaluations
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,

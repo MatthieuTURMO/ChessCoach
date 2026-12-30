@@ -105,6 +105,8 @@ export interface Reason {
   about: About;
   theme: Theme;
   motif: Motif;
+  /** Motif tactique d'un gain ou d'une perte de matériel. */
+  tactic?: Tactic['kind'];
   text: string;
   demo?: Demo;
 }

@@ -117,29 +117,36 @@ export function createReportStore(evaluators: () => Evaluator[], now: () => numb
   });
 }
 
+export function engineEvaluator(): Evaluator {
+  const queue = new AnalysisQueue(() => new UciEngine(createWorkerTransport()), dexieEvalCache);
+  return {
+    // Mêmes réglages que le retour coup par coup : les verdicts concordent.
+    evaluate: (fen, signal) =>
+      queue.analyze({ fen, limits: ANALYSIS.feedback, priority: 1, signal }),
+    dispose: () => queue.dispose(),
+  };
+}
+
 function engineEvaluators(): Evaluator[] {
   const { share, max } = REPORT.workers;
   const count = Math.max(1, Math.min(max, Math.floor(navigator.hardwareConcurrency * share)));
-  return Array.from({ length: count }, () => {
-    const queue = new AnalysisQueue(() => new UciEngine(createWorkerTransport()), dexieEvalCache);
-    return {
-      // Mêmes réglages que le retour coup par coup : les verdicts concordent.
-      evaluate: (fen, signal) =>
-        queue.analyze({ fen, limits: ANALYSIS.feedback, priority: 1, signal }),
-      dispose: () => queue.dispose(),
-    };
-  });
+  return Array.from({ length: count }, engineEvaluator);
 }
 
 export const useReportStore = createReportStore(engineEvaluators);
 
-/** Recharge du cache les évaluations d'une partie déjà analysée. */
-export async function loadReportEvals(tree: GameTree): Promise<void> {
+/** Évaluations de la partie encore en cache. */
+export async function cachedEvals(tree: GameTree): Promise<Record<string, PositionEval>> {
   const fens = reportFens(tree);
   const found = await Promise.all(fens.map((fen) => dexieEvalCache.get(fen, ANALYSIS.feedback.depth)));
   const evals: Record<string, PositionEval> = {};
   found.forEach((evaluation, i) => {
     if (evaluation) evals[positionKey(fens[i]!)] = evaluation;
   });
-  useAnalysisStore.getState().remember(evals);
+  return evals;
+}
+
+/** Recharge du cache les évaluations d'une partie déjà analysée. */
+export async function loadReportEvals(tree: GameTree): Promise<void> {
+  useAnalysisStore.getState().remember(await cachedEvals(tree));
 }
