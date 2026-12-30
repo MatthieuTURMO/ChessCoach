@@ -27,6 +27,11 @@ l'adresse `https://<pseudo>.github.io/<dépôt>/`.
 Le site compilé utilise des chemins relatifs : il fonctionne dans ce sous-dossier sans réglage, et
 `npm run dev` reste inchangé en local.
 
+Pour essayer une branche avant de la fusionner : onglet Actions → « Déploiement GitHub Pages » →
+Run workflow, laisser `main` comme branche du workflow et écrire le nom de la branche à essayer dans
+le champ prévu. Elle est publiée à l'adresse du site suivie de `apercu/`, sans changer le site. Le
+déploiement suivant de `main` retire cet aperçu. L'aperçu et le site partagent les mêmes données.
+
 Les données (parties, rapports, cache d'analyse) sont stockées dans le navigateur et propres à
 chaque adresse : les parties enregistrées sur `localhost:5173` n'apparaissent pas sur le site publié,
 et inversement. Pour passer une partie de l'un à l'autre, utiliser l'export et l'import PGN.
