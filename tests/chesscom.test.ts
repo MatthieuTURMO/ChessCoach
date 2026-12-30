@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChesscomApi } from '../src/chesscom/api';
 import type { ChesscomApi } from '../src/chesscom/api';
-import { NO_FILTERS, filterGames } from '../src/chesscom/filter';
+import { NO_FILTERS, filterGames, nextToAnalyze } from '../src/chesscom/filter';
 import {
   gameIdFromLink, isMonthSettled, isUsername, openingFromUrl, parseArchives, parseMonth,
 } from '../src/chesscom/parse';
@@ -139,6 +139,14 @@ describe('filtres', () => {
   it('trie par précision, les parties non analysées à la fin', () => {
     expect(ids({ sort: 'accuracy' }, (id) => (id.endsWith('2') ? 60 : id.endsWith('3') ? 80 : null)))
       .toEqual(['2', '3', '1']);
+  });
+  it('choisit les dernières parties à analyser, quel que soit le tri', () => {
+    const oldest = filterGames(games, { ...NO_FILTERS, sort: 'oldest' }, () => null, now);
+    const next = (size: number, done: string[] = []) =>
+      nextToAnalyze(oldest, size, (id) => done.some((end) => id.endsWith(end))).map((g) => g.url.at(-1));
+    expect(next(2)).toEqual(['1', '3']);
+    expect(next(2, ['1'])).toEqual(['3', '2']);
+    expect(next(10, ['1', '2', '3'])).toEqual([]);
   });
 });
 

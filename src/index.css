@@ -80,6 +80,28 @@ button:disabled {
   height: 100%;
 }
 
+/* Curseur invisible posé sur la courbe d'évaluation. Une poignée de 1 px garde chaque
+   position du curseur alignée avec son point sur la courbe. */
+.eval-chart-range {
+  appearance: none;
+  background: none;
+  touch-action: pan-y;
+}
+.eval-chart-range::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.eval-chart-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 100%;
+}
+.eval-chart-range::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
 /* Pièces prises, à côté du nom du joueur. Le fond garde les deux couleurs lisibles
    dans les deux thèmes ; les pièces d'un même type se chevauchent. */
 .cg-wrap.captured {

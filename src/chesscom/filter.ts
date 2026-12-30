@@ -60,3 +60,15 @@ export function filterGames(
       return kept.sort((a, b) => (accuracyOf(a) ?? 101) - (accuracyOf(b) ?? 101) || recent(a, b));
   }
 }
+
+/** Les `size` parties les plus récentes de `games` qui restent à analyser, quel que soit le tri. */
+export function nextToAnalyze(
+  games: readonly ChesscomGame[],
+  size: number,
+  isHandled: (id: string) => boolean,
+): ChesscomGame[] {
+  return games
+    .filter(({ id }) => !isHandled(id))
+    .sort((a, b) => b.endTime - a.endTime)
+    .slice(0, size);
+}

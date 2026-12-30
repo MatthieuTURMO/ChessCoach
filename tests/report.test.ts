@@ -7,10 +7,10 @@ import { importPgn } from '../src/domain/pgn/importPgn';
 import { gameLine } from '../src/domain/tree/tree';
 import type { GameTree } from '../src/domain/tree/types';
 import { gameAccuracy, moveAccuracy } from '../src/report/accuracy';
-import { buildReport, outcomeFor, timeSummary, turningPoints } from '../src/report/report';
+import { buildReport, outcomeFor, timeSummary, turningPoints, whiteWins } from '../src/report/report';
 import type { GameReport, MoveReport } from '../src/report/report';
 import { moveTimes, parseTimeControl } from '../src/report/time';
-import { createReportStore } from '../src/stores/reportStore';
+import { batchProgress, createReportStore } from '../src/stores/reportStore';
 import type { Evaluator } from '../src/stores/reportStore';
 import { formatSeconds, formatTimeControl } from '../src/ui/format';
 
@@ -78,6 +78,18 @@ describe('rapport', () => {
     expect(report.moves[4]!.text).toBeTruthy();
     expect(report.white.counts).toEqual({ excellent: 2, blunder: 1 });
     expect(report.black.accuracy!).toBeGreaterThan(report.white.accuracy!);
+  });
+  it('ramène la courbe au point de vue des Blancs', () => {
+    const report = buildReport('x', game, evalsFor(game, [0, 0, 0, 0, 0, -400, -400]), 1)!;
+    const wins = whiteWins(report);
+    expect(wins).toHaveLength(gameLine(game).length);
+    expect(wins.slice(0, 5).every((win) => win === 50)).toBe(true);
+    expect(wins[5]).toBeCloseTo(18.7, 0);
+    expect(wins[6]).toBeCloseTo(wins[5]!, 5);
+    // Position construite avec le trait aux Noirs.
+    const black = tree('[FEN "4k3/8/8/8/8/8/8/R3K3 b - - 0 1"]\n[SetUp "1"]\n\n1... Kd7 *');
+    const start = whiteWins(buildReport('y', black, evalsFor(black, [500, 500]), 1)!);
+    expect(start.every((win) => win > 80)).toBe(true);
   });
   it('refuse une partie incomplètement évaluée', () => {
     const evals = evalsFor(game, [0, 0, 0, 0, 0, 0, 0]);
@@ -200,5 +212,40 @@ describe('file d’analyses de parties', () => {
     await vi.waitFor(async () => expect(await db.reports.count()).toBe(1));
     await vi.waitFor(() => expect(store.getState().jobs.map((j) => [j.id, j.status])).toEqual([['illisible', 'failed']]));
     expect((await db.reports.toArray())[0]!.id).toBe('bonne');
+  });
+  it('suit un lot, l’annule en entier et garde ce qui est déjà analysé', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let block = false;
+    const evaluators = (): Evaluator[] => [{
+      evaluate: (fen, signal) =>
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason));
+          if (!block) resolve(evaluation(fen));
+        }),
+      dispose() {},
+    }];
+    const store = createReportStore(evaluators);
+    const progress = () => batchProgress(store.getState());
+    const load = async () => game;
+    expect(progress()).toBeNull();
+    store.getState().enqueue('hors lot', load);
+    store.getState().enqueueBatch([
+      { id: 'a', load },
+      { id: 'illisible', load: async () => { throw new Error('x'); } },
+      { id: 'b', load: async () => { block = true; return game; } },
+      { id: 'c', load },
+    ]);
+    store.getState().enqueueBatch([{ id: 'd', load }]);
+    expect(progress()).toEqual({ total: 5, finished: 0, failed: 0, ratio: 0 });
+    await vi.waitFor(() => expect(progress()).toMatchObject({ total: 5, finished: 2, failed: 1 }));
+    await vi.waitFor(() => expect(store.getState().jobs.find((j) => j.id === 'b')?.total).toBe(5));
+    store.getState().cancelBatch();
+    await vi.waitFor(() => expect(store.getState().jobs.map((j) => j.id)).toEqual(['illisible']));
+    expect(progress()).toEqual({ total: 2, finished: 2, failed: 1, ratio: 1 });
+    expect((await db.reports.toArray()).map((r) => r.id).sort()).toEqual(['a', 'hors lot']);
+    // Un nouveau lot remplace celui qui est terminé.
+    block = false;
+    store.getState().enqueueBatch([{ id: 'e', load }]);
+    await vi.waitFor(() => expect(progress()).toEqual({ total: 1, finished: 1, failed: 0, ratio: 1 }));
   });
 });

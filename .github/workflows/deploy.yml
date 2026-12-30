@@ -1,4 +1,6 @@
 # Compile le site et le publie sur GitHub Pages à chaque push sur main.
+# Lancé à la main avec une branche, il ajoute son aperçu dans apercu/, à côté du site de main.
+# Le déploiement suivant de main retire l'aperçu.
 # Réglage nécessaire une fois : Settings → Pages → Source : GitHub Actions.
 name: Déploiement GitHub Pages
 
@@ -6,6 +8,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      apercu:
+        description: Branche à publier dans apercu/ (vide pour aucune)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -30,6 +37,18 @@ jobs:
       - run: npm test
       # Vérifie les types, copie le moteur dans public/engine puis compile dans dist/.
       - run: npm run build
+      - if: inputs.apercu
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.apercu }}
+          path: apercu
+      - if: inputs.apercu
+        working-directory: apercu
+        run: |
+          npm ci
+          npm test
+          npm run build
+          mv dist ../dist/apercu
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -2,8 +2,9 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 7** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
-variantes, import et export PGN, parties Chess.com, rapport de partie et ouvertures).
+État : **phase 9** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
+variantes, import et export PGN, parties Chess.com, rapport de partie, analyse par lot, export vers
+Lichess, ouvertures, réglages mémorisés, thèmes et historique).
 
 ## Lancer
 
@@ -26,6 +27,11 @@ l'adresse `https://<pseudo>.github.io/<dépôt>/`.
 
 Le site compilé utilise des chemins relatifs : il fonctionne dans ce sous-dossier sans réglage, et
 `npm run dev` reste inchangé en local.
+
+Pour essayer une branche avant de la fusionner : onglet Actions → « Déploiement GitHub Pages » →
+Run workflow, laisser `main` comme branche du workflow et écrire le nom de la branche à essayer dans
+le champ prévu. Elle est publiée à l'adresse du site suivie de `apercu/`, sans changer le site. Le
+déploiement suivant de `main` retire cet aperçu. L'aperçu et le site partagent les mêmes données.
 
 Les données (parties, rapports, cache d'analyse) sont stockées dans le navigateur et propres à
 chaque adresse : les parties enregistrées sur `localhost:5173` n'apparaissent pas sur le site publié,
@@ -144,6 +150,11 @@ une par une, avec une pause et de nouveaux essais en cas de limite de débit.
   normal n'est pas concerné.
 - Réglages : `src/config/chesscom.ts`
 
+« Analyser mes dernières parties » lance d'un coup l'analyse des 10 parties les plus récentes qui
+n'ont pas encore de rapport, parmi celles que les filtres retiennent. L'avancement porte sur tout le
+lot, et « Annuler tout le lot » arrête le reste sans perdre les rapports déjà faits. Taille du lot :
+`batchSize` dans `src/config/chesscom.ts`.
+
 ## Rapport de partie
 
 L'onglet « Rapport » analyse tous les coups avec plusieurs moteurs en parallèle (un quart des
@@ -151,6 +162,29 @@ cœurs, quatre au plus). La file d'attente est perdue si la page est fermée, ma
 déjà évaluées restent en cache. Seuils des moments décisifs et de la gestion du temps :
 `src/config/report.ts`. La précision suit la formule de Lichess ; elle diffère donc de celle
 de Chess.com.
+
+À la fin d'une partie normale contre le robot, l'application propose cette analyse sous
+l'échiquier. Dans le rapport :
+
+- la courbe montre les chances de gain des Blancs (blanc en bas, noir en haut) ; un clic, un
+  glissement ou les flèches du clavier affichent la position. Les points marquent les erreurs et les
+  gaffes, plus gros pour les gaffes ;
+- chaque moment décisif a un bouton « Rejouer à partir d'ici », qui lance une nouvelle partie contre
+  le robot depuis la position d'avant la faute.
+
+## Export vers Lichess
+
+« Position et export » → « Envoyer à Lichess » importe la partie sur lichess.org et l'ouvre dans un
+nouvel onglet. Rien n'est envoyé sans ce clic. La partie, avec tes commentaires, devient visible par
+toute personne qui a le lien, et Lichess peut retirer les variantes.
+
+Trois moyens sont essayés dans l'ordre : l'API de Lichess ; si elle refuse ou ne répond pas, le
+formulaire d'import dans l'onglet ouvert ; en dernier recours, un bouton copie le PGN et ouvre la
+page où le coller. Le navigateur ne permet pas de savoir si le formulaire a réussi : le bouton de
+copie est donc proposé dans tous les cas. Réglages : `src/config/lichess.ts`.
+
+Tous les exports PGN contiennent l'ouverture reconnue (`ECO` et `Opening`, en anglais), le niveau
+du robot et, pour une partie Chess.com, son lien (`Link`).
 
 ## Ouvertures
 

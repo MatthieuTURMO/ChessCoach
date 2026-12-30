@@ -1,6 +1,6 @@
 # ChessCoach : passation
 
-État au 18 décembre 2026, après la phase 7 sur 11 (dernier commit de code : `e052295`).
+État au 30 décembre 2026, après la phase 9 sur 11 (branche `feature/phase9`).
 
 Ce document dit où en est le projet et ce qu'il reste à faire. Le fonctionnement pour l'utilisateur est dans `README.md`, l'architecture et les conventions dans `CLAUDE.md`.
 
@@ -20,7 +20,8 @@ Application web 100 % locale, sans serveur ni abonnement, pour un joueur amateur
 
 ## 2. État actuel
 
-- 189 tests unitaires passent, la compilation passe, et les scénarios navigateur des phases 2 à 7 et des sons passent sur la version compilée (dernier passage complet en fin de phase 7).
+- 268 tests unitaires passent et la compilation passe. Les scénarios navigateur des phases 2 à 7 et des sons datent de la fin de la phase 7 ; ils n'ont pas été relancés depuis.
+- Phase 8 contrôlée dans Chromium sur la version compilée, avec un vrai Stockfish et des réponses Chess.com et Lichess simulées.
 - Branche `main`, publiée sur un dépôt GitHub public. Chaque push sur `main` déploie le site sur GitHub Pages (`.github/workflows/deploy.yml`, voir `README.md`).
 - Les sons de `public/sounds/` sont bien ceux de Lichess, confirmé par l'utilisateur : `public/sounds/README.md` est exact.
 
@@ -39,6 +40,9 @@ La liste exacte des fichiers d'une étape s'obtient avec `git show --stat <commi
 | Phase 6 | `d9a20a1` | Import Chess.com, rapport, moments décisifs, gestion du temps | `src/chesscom/`, `src/report/`, `src/stores/{chesscomStore,reportStore}.ts`, `src/ui/screens/ChesscomScreen.tsx`, `src/ui/panels/ReportPanel.tsx` |
 | Sons | `00ca9af`, `118002f` | Sons des coups et bouton pour les couper | `src/audio/`, `src/stores/soundStore.ts`, `src/ui/useMoveSounds.ts`, `public/sounds/` |
 | Phase 7 | `e052295` | Reconnaissance des ouvertures, noms français, 33 fiches, statistiques de maîtres | `src/openings/`, `src/stores/openingStore.ts`, `src/ui/panels/OpeningPanel.tsx`, `src/ui/board/OpeningLine.tsx`, `src/ui/useOpening.ts` |
+| Hors phases | PR 1 à 4 | Variante en cause d'un coup, pastilles de verdict, flèches au clic droit, pièces prises et avantage matériel | `src/explain/demo.ts`, `src/config/drawing.ts`, `src/ui/board/knightArrows.ts` |
+| Phase 8 | branche `feature/phase8` | Courbe d'évaluation, analyse proposée en fin de partie, « Rejouer à partir d'ici », analyse par lot, export Lichess | `src/lichess/`, `src/config/lichess.ts`, `src/ui/panels/{EvalChart,ReportOffer,BatchAnalysis,LichessExport}.tsx` |
+| Phase 9 | branche `feature/phase9` | Réglages mémorisés, thèmes d'échiquier et de pièces, historique filtrable, coup au clavier et contrastes | `src/stores/settingsStore.ts`, `src/config/{appearance,history}.ts`, `src/db/history.ts`, `src/ui/appearance.ts`, `src/ui/screens/{SettingsDialog,HistoryScreen}.tsx`, `src/ui/panels/MoveInput.tsx`, `public/pieces/` |
 
 Fichiers modifiés à presque toutes les étapes : `src/ui/screens/BoardScreen.tsx`, `src/i18n/fr.ts`, `src/db/database.ts` et `README.md`.
 
@@ -60,34 +64,14 @@ Fichiers modifiés à presque toutes les étapes : `src/ui/screens/BoardScreen.t
 | Noms d'ouverture stockés en anglais, traduits à l'affichage | La base et les fiches gardent des identifiants stables. |
 | Nom de l'ouverture seul pendant une partie officielle | Les suites théoriques et les fiches seraient une aide. |
 | Statistiques de maîtres seulement | La base des parties d'amateurs de Lichess répond 401 sans compte. |
+| Courbe pilotée par un curseur natif invisible | Le clic, le glissement, le clavier et l'annonce vocale viennent du navigateur. |
+| Lot : les plus récentes sans rapport, selon les filtres | Un second clic continue plus loin au lieu de ne rien faire. |
+| Export Lichess par l'API d'abord | Vérifié le 30 décembre 2026 avec une requête vide, qui ne publie rien : `/api/import` autorise tous les sites (CORS) et attend le champ `pgn`. |
 | Licence GPL-3.0-or-later | Imposée par chessground et chessops. Stockfish est aussi sous GPL-3.0. |
 
 ## 5. Ce qu'il reste à faire
 
 Les exigences viennent du cahier des charges. Les lignes « Point de départ » et « Piste » sont des suggestions.
-
-### Phase 8 : rapport complet, analyse par lot, export Lichess
-
-**Rapport**
-- [ ] Courbe d'évaluation cliquable : un clic affiche la position.
-- [ ] Proposer l'analyse complète à la fin d'une partie contre le robot. L'onglet « Rapport » existe, mais rien n'y invite.
-- [ ] Bouton « Rejouer à partir d'ici » depuis les moments du rapport.
-- Déjà fait : précision des deux camps, décompte des fautes, moments décisifs, gestion du temps, ouverture.
-- Point de départ : `GameReport.moves` contient déjà `winBefore` et `winAfter`, du point de vue du joueur qui joue le coup. Il faut les ramener au point de vue des Blancs pour tracer la courbe.
-
-**Analyse par lot**
-- [ ] Action du type « Analyser mes 10 dernières parties » dans la liste Chess.com, en tenant compte des filtres.
-- [ ] Avancement global et annulation de tout le lot.
-- Point de départ : `useReportStore.enqueue(id, load)` gère déjà une file. Elle est perdue si la page est fermée ; seules les évaluations déjà calculées restent en cache.
-
-**Export Lichess**, avec repli dans cet ordre :
-- [ ] 1. `POST https://lichess.org/api/import` avec le PGN, puis ouverture de l'adresse reçue dans un nouvel onglet.
-- [ ] 2. En cas de refus CORS ou d'erreur, formulaire envoyé vers la page d'import dans un nouvel onglet.
-- [ ] 3. En dernier recours, copie du PGN et ouverture de `https://lichess.org/paste`.
-- [ ] En-têtes PGN complets : ajouter ECO et Opening. Niveau du robot et lien Chess.com : contrôler qu'ils ressortent bien à l'export.
-- À vérifier d'abord : CORS, limites de débit et acceptation des variantes par l'API, rien n'a encore été testé.
-- À prévoir : ouvrir l'onglet dès le clic, sinon le navigateur peut le bloquer. Prévenir l'utilisateur que la partie est envoyée à Lichess.
-- Point de départ : `exportPgn` (`src/domain/pgn/exportPgn.ts`) et `openingOfLine` (`src/openings/game.ts`).
 
 ### Phase 9 : persistance, historique, thèmes et finitions
 
@@ -97,7 +81,6 @@ Faite, sur la branche `feature/phase9`.
 - [x] Cinq échiquiers et quatre jeux de pièces (`src/config/appearance.ts`, licences dans `public/pieces/README.md`), coordonnées masquables.
 - [x] Historique avec recherche et filtres (`src/ui/screens/HistoryScreen.tsx`, `src/db/history.ts`).
 - [x] Accessibilité : coup au clavier (`src/ui/panels/MoveInput.tsx`), onglets, focus au changement d'écran, contrastes vérifiés par les tests.
-- Développée en parallèle de la phase 8, depuis `main` : la ligne « État » du README est à mettre à jour à la fusion.
 - Pas fait : recherche par ouverture dans l'historique, description de l'échiquier pour les lecteurs d'écran.
 - Piste : proposer un export et un import de toutes les données, car vider les données du navigateur efface tout. Ce n'est pas demandé dans le cahier des charges.
 
@@ -130,6 +113,9 @@ Faite, sur la branche `feature/phase9`.
 - Environ une faute sur cinq n'a pas de raison simple détectée : l'application le dit et montre les deux suites. Mesuré en phase 5 sur 1 763 coups.
 - La précision suit la formule de Lichess et diffère de celle de Chess.com.
 - L'analyse ne voit pas les nulles par répétition.
+- Un import Lichess réel n'a pas encore été essayé. Le formulaire de secours n'a été testé qu'avec une page simulée : Lichess place cette page derrière une protection contre les robots, et peut aussi refuser un formulaire venu d'un autre site. D'où le bouton de copie, toujours proposé ensuite.
+- La file d'analyse, lot compris, est perdue si la page est fermée.
+- En entraînement, la fin de partie dépend de la branche affichée : l'analyse complète n'y est pas proposée.
 - L'interface n'existe qu'en français ; `src/i18n/index.ts` indique comment ajouter une langue.
 
 ## 7. Vérifier le projet
@@ -148,5 +134,6 @@ Piste : les déplacer dans le projet avant la phase 8, par exemple dans `tests/e
 
 ## 8. Prochaine action
 
-1. Obtenir son accord pour la phase 8.
-2. Commencer par tester l'API d'import de Lichess depuis un navigateur, car c'est la principale inconnue. Utiliser une partie fictive : l'envoi la publie sur Lichess, donc demander son accord avant.
+1. Faire un essai réel de l'export Lichess avec une partie choisie par l'utilisateur : l'envoi la
+   publie, donc avec son accord.
+2. Poursuivre avec la phase 10.
