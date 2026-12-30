@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import { NO_FILTERS, filterGames, opponentOf } from '../../chesscom/filter';
 import type { GameFilters } from '../../chesscom/filter';
 import type { ChesscomGame } from '../../chesscom/types';
@@ -10,9 +9,11 @@ import { locale, t } from '../../i18n';
 import { chesscomTree, openChesscomGame, useChesscomStore } from '../../stores/chesscomStore';
 import { detectChesscomOpenings } from '../../stores/openingStore';
 import { Button } from '../components/Button';
+import { Select } from '../components/Select';
 import { formatTimeControl } from '../format';
 import { openingName } from '../useOpening';
 import { AnalyzeButton } from '../panels/AnalyzeButton';
+import { BatchAnalysis } from '../panels/BatchAnalysis';
 
 const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
@@ -170,6 +171,8 @@ function GameLibrary({ username, onOpenBoard }: { username: string; onOpenBoard(
         }}
       />
 
+      {accuracies && <BatchAnalysis games={shown} isAnalyzed={(id) => accuracies.has(id)} />}
+
       <p className="text-sm text-muted">
         {games && t('chesscomCount', { shown: shown.length, count: games.length })}
         {months && months.ignored > 0 && ` ${t('chesscomIgnored', { count: months.ignored })}`}
@@ -295,28 +298,6 @@ function Filters({ filters, onChange }: FilterProps) {
         ))}
       </Select>
     </div>
-  );
-}
-
-interface SelectProps {
-  label: string;
-  value: string;
-  onChange(value: string): void;
-  children: ReactNode;
-}
-
-function Select({ label, value, onChange, children }: SelectProps) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs text-muted">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md bg-raised px-2 py-2"
-      >
-        {children}
-      </select>
-    </label>
   );
 }
 

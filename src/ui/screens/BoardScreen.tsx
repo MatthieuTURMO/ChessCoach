@@ -21,17 +21,21 @@ import { PlayerBar } from '../board/PlayerBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
 import { useChesscomStore } from '../../stores/chesscomStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { usePreviewStore } from '../../stores/previewStore';
 import { EnginePanel } from '../panels/EnginePanel';
 import { GameActions } from '../panels/GameActions';
 import { Hint, useHint } from '../panels/Hint';
 import { MoveFeedback } from '../panels/MoveFeedback';
+import { MoveInput } from '../panels/MoveInput';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
 import { OpeningPanel } from '../panels/OpeningPanel';
 import { ReasonLine } from '../panels/ReasonLine';
+import { ReportOffer } from '../panels/ReportOffer';
 import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
+import { moveLabel } from '../format';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
 import { useOpening } from '../useOpening';
@@ -48,7 +52,8 @@ export function BoardScreen() {
   const board = useBoardStore();
   const { tree, currentId, orientation } = board;
   const { game, botStatus, playMove, undoEdit, redoEdit } = useGameStore();
-  const [playFrom, setPlayFrom] = useState(false);
+  /** Position proposée pour une nouvelle partie contre le robot. */
+  const [playFrom, setPlayFrom] = useState<string | null>(null);
   const node = getNode(tree, currentId);
   const path = useMemo(() => pathTo(tree, currentId), [tree, currentId]);
   const opening = useOpening(path);
@@ -85,7 +90,7 @@ export function BoardScreen() {
       label: kind ? t(kind) : mark.glyph,
     };
   }, [preview, node, verdicts]);
-  const { bestMoves } = analysis;
+  const { bestMoves, showBar } = useSettingsStore();
   const nextUci = preview?.moves[preview.index + 1]?.uci;
   const arrows = useMemo(() => {
     const single = preview ? nextUci : hintUci;
@@ -182,7 +187,7 @@ export function BoardScreen() {
       <section>
         {player(orientation === 'white' ? 'black' : 'white')}
         <div className="flex gap-2">
-          {analyzed && analysis.showBar && (
+          {analyzed && showBar && (
             <EvalBar fen={shown.fen} evaluation={evaluation} orientation={orientation} />
           )}
           <div className="min-w-0 flex-1">
@@ -222,6 +227,7 @@ export function BoardScreen() {
           ) : (
             statusText(status)
           )}
+          {node.san && <span className="sr-only">{t('lastMove', { move: moveLabel(node) })}</span>}
           {node.origin === 'user' && (
             <span className="rounded bg-variation/20 px-2 py-0.5 text-xs text-variation">
               {t('inVariation')}
@@ -229,7 +235,17 @@ export function BoardScreen() {
           )}
         </p>
         )}
+        {game?.result && tab !== 'report' && tree.nodes[tree.rootId]!.children.length > 0 && (
+          <ReportOffer id={board.session.id} tree={tree} onOpen={() => setTab('report')} />
+        )}
         <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
+        {!preview && status.kind === 'playing' && !game?.result && (
+          <MoveInput
+            fen={node.fen}
+            canPlay={movable === 'both' || movable === turnOf(node.fen)}
+            onPlay={playMove}
+          />
+        )}
         {feedbackId && (
           <MoveFeedback tree={tree} nodeId={feedbackId} verdict={verdicts[feedbackId]} />
         )}
@@ -245,7 +261,19 @@ export function BoardScreen() {
                   key={name}
                   type="button"
                   role="tab"
+                  id={`tab-${name}`}
+                  aria-controls="tab-panel"
                   aria-selected={tab === name}
+                  tabIndex={tab === name ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                    if (!step) return;
+                    // Sinon, la flèche changerait aussi de coup.
+                    event.stopPropagation();
+                    const next = tabs[(tabs.indexOf(name) + step + tabs.length) % tabs.length]!;
+                    setTab(next);
+                    document.getElementById(`tab-${next}`)?.focus();
+                  }}
                   onClick={() => setTab(name)}
                   className={`rounded-md px-2.5 py-1.5 ${tab === name ? 'bg-raised' : 'text-muted hover:text-ink'}`}
                 >
@@ -263,11 +291,18 @@ export function BoardScreen() {
             </>
           )}
         </div>
+        <div
+          id="tab-panel"
+          {...(tabs.length > 1 && { role: 'tabpanel', 'aria-labelledby': `tab-${tab}` })}
+          className="flex min-h-0 flex-1 flex-col"
+        >
         {tab === 'report' ? (
           <ReportPanel
             id={board.session.id}
             tree={tree}
             side={mySide}
+            currentId={currentId}
+            onReplay={setPlayFrom}
             onSelect={select}
             onOpenIdeas={(id) => {
               select(id);
@@ -287,8 +322,9 @@ export function BoardScreen() {
           <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={select} />
         )}
         {analyzed && tab === 'moves' && (
-          <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
+          <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(node.fen)} />
         )}
+        </div>
         <div className="mt-auto space-y-2 border-t border-line p-3">
           {myTurn && status.kind === 'playing' && <Hint {...hint} />}
           <GameActions playing={status.kind === 'playing'} />
@@ -301,7 +337,7 @@ export function BoardScreen() {
           <p className="hidden text-center text-xs text-muted lg:block">{t('keyboardHint')}</p>
         </div>
       </aside>
-      {playFrom && <PlayFromDialog fen={node.fen} onClose={() => setPlayFrom(false)} />}
+      {playFrom && <PlayFromDialog fen={playFrom} onClose={() => setPlayFrom(null)} />}
     </main>
   );
 }

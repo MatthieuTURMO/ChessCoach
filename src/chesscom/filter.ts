@@ -22,6 +22,12 @@ export const playerOf = (game: ChesscomGame) => (game.color === 'white' ? game.w
 const fold = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** Tous les mots cherchés sont dans le texte, sans tenir compte des accents ni des majuscules. */
+export function matchesSearch(text: string, search: string): boolean {
+  const folded = fold(text);
+  return fold(search).split(/\s+/).every((word) => folded.includes(word));
+}
+
 export function filterGames(
   games: readonly ChesscomGame[],
   filters: GameFilters,
@@ -29,14 +35,15 @@ export function filterGames(
   now: number,
 ): ChesscomGame[] {
   const { days, timeClass, color, outcome, sort } = filters;
-  const words = fold(filters.search).split(/\s+/).filter(Boolean);
   const kept = games.filter((game) => {
     if (days !== null && game.endTime < now - days * 24 * 3600 * 1000) return false;
     if (timeClass && game.timeClass !== timeClass) return false;
     if (color && game.color !== color) return false;
     if (outcome && game.outcome !== outcome) return false;
-    const text = fold(`${game.opening ?? ''} ${game.eco ?? ''} ${opponentOf(game).username}`);
-    return words.every((word) => text.includes(word));
+    return matchesSearch(
+      `${game.opening ?? ''} ${game.eco ?? ''} ${opponentOf(game).username}`,
+      filters.search,
+    );
   });
   const recent = (a: ChesscomGame, b: ChesscomGame) => b.endTime - a.endTime;
   switch (sort) {
@@ -52,4 +59,16 @@ export function filterGames(
       // Les parties à revoir d'abord ; celles sans analyse à la fin.
       return kept.sort((a, b) => (accuracyOf(a) ?? 101) - (accuracyOf(b) ?? 101) || recent(a, b));
   }
+}
+
+/** Les `size` parties les plus récentes de `games` qui restent à analyser, quel que soit le tri. */
+export function nextToAnalyze(
+  games: readonly ChesscomGame[],
+  size: number,
+  isHandled: (id: string) => boolean,
+): ChesscomGame[] {
+  return games
+    .filter(({ id }) => !isHandled(id))
+    .sort((a, b) => b.endTime - a.endTime)
+    .slice(0, size);
 }

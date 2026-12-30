@@ -37,7 +37,7 @@ Vite refuses to start a second dev server for this project: the user often has o
 
 ## Architecture
 
-Pure layers (`domain`, `analysis`, `explain`, `report`, `openings`, `chesscom`, `engine`) do not import from `stores` or `ui`. Zustand stores in `src/stores/` connect them to IndexedDB, workers and React.
+Pure layers (`domain`, `analysis`, `explain`, `report`, `openings`, `chesscom`, `lichess`, `engine`) do not import from `stores` or `ui`. Zustand stores in `src/stores/` connect them to IndexedDB, workers and React.
 
 **Move tree** (`src/domain/tree/`). Every game is an immutable `GameTree`; operations return a new tree. Two notions must not be confused: `children[0]` is the main line, while `origin: 'game' | 'user'` says whether a move was really played. Promoting a variation changes the first, never the second. Use `gameLine()` for the played game and `lineEnd()` for the main line. Reports and opening detection of a game rely on `gameLine()`.
 

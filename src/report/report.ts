@@ -111,6 +111,17 @@ export function buildReport(
   return { id, createdAt: now, moves, white: side('white'), black: side('black') };
 }
 
+/** Probabilité de gain des Blancs dans chaque position de la partie, départ compris. */
+export function whiteWins({ moves }: GameReport): number[] {
+  const forWhite = (color: Color, win: number) => (color === 'white' ? win : 100 - win);
+  const first = moves[0];
+  if (!first) return [];
+  return [
+    forWhite(first.color, first.winBefore),
+    ...moves.map((move) => forWhite(move.color, move.winAfter)),
+  ];
+}
+
 export type GameOutcome = 'win' | 'loss' | 'draw' | 'unknown';
 
 export function outcomeFor(result: string | undefined, color: Color): GameOutcome {

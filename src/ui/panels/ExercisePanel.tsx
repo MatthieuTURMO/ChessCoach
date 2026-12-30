@@ -8,6 +8,7 @@ import { useExerciseStore } from '../../stores/exerciseStore';
 import { Board } from '../board/Board';
 import { Button } from '../components/Button';
 import { moveLabel } from '../format';
+import { MoveInput } from './MoveInput';
 
 const NO_SHAPES = [] as const;
 const san = (move: { san: string }) => localizeSan(move.san, locale);
@@ -78,6 +79,9 @@ export function ExercisePanel({ blunders, onClose }: { blunders: readonly Blunde
         >
           {message()}
         </p>
+        {position && !finished && (
+          <MoveInput key={index} fen={position.fen} canPlay={waiting} onPlay={play} />
+        )}
         {finished && played && (
           <div className="space-y-1">
             <p>{t('exercisePlayed', { move: moveLabel(played) })}</p>
