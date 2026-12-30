@@ -2,9 +2,9 @@
 
 Application web locale pour jouer contre Stockfish, explorer des variantes et analyser ses parties.
 
-État : **phase 8** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
+État : **phase 9** (partie contre Stockfish, analyse et explication des coups, indices, éditeur de
 variantes, import et export PGN, parties Chess.com, rapport de partie, analyse par lot, export vers
-Lichess et ouvertures).
+Lichess, ouvertures, réglages mémorisés, thèmes et historique).
 
 ## Lancer
 
@@ -63,6 +63,26 @@ avance son avantage matériel (« +1 » pour un pion). Valeurs : pion 1, cavalie
 dame 9 (`PIECE_VALUE` dans `src/domain/chess/exchange.ts`). L'affichage suit la position montrée, y
 compris dans une variante. L'avantage compte le matériel sur l'échiquier : une promotion le modifie
 sans qu'aucune pièce ne soit prise.
+
+## Réglages
+
+Le bouton ⚙ ouvre les réglages depuis n'importe quel écran : thème clair ou sombre, couleurs de
+l'échiquier, jeu de pièces, coordonnées, barre d'évaluation, nombre de meilleurs coups, sons et
+statistiques de maîtres. Ils sont mémorisés dans le navigateur (`localStorage`) ; une valeur
+illisible reprend sa valeur par défaut.
+
+- Couleurs et jeux de pièces : `src/config/appearance.ts`. Un test vérifie que les coordonnées
+  restent lisibles et que les douze images de chaque jeu existent.
+- Images, auteurs et licences des pièces : `public/pieces/README.md`.
+
+## Clavier et accessibilité
+
+- ← → naviguent, ↑ ↓ changent de variante, F retourne l'échiquier, Échap efface les flèches.
+- M (ou Tab) ouvre un champ pour jouer sans souris : `Cf3`, `Nf3`, `e2e4` ou `O-O`. En français,
+  R désigne le roi ; `Rb1` n'est lu comme un coup de tour anglais que si le roi ne peut pas y aller.
+- Le dernier coup est annoncé aux lecteurs d'écran. L'échiquier lui-même n'est pas décrit case par case.
+- L'animation des pièces est coupée si le système demande de réduire les animations.
+- `npm test` vérifie le contraste des textes (4,5:1) dans les deux thèmes.
 
 ## Dessiner sur l'échiquier
 
@@ -208,7 +228,9 @@ pas utilisée.
 ## Parties enregistrées
 
 Chaque partie ou analyse est enregistrée dans IndexedDB (table `games`) pendant l'édition, et
-se rouvre depuis l'accueil. Une copie de secours passe par `localStorage` à la fermeture de la
+se rouvre depuis l'accueil. « Tout l'historique » les liste toutes, avec une recherche (joueur ou
+événement), des filtres par type, résultat et période, et un tri. Le résultat est celui de
+l'utilisateur, reconnu par son pseudo Chess.com dans les parties importées. Une copie de secours passe par `localStorage` à la fermeture de la
 page. Rien ne quitte le navigateur : vider ses données de site efface les parties.
 
 L'import accepte un ou plusieurs PGN avec variantes, commentaires, annotations, flèches et
@@ -227,6 +249,7 @@ pendules. Chess960 et les autres variantes du jeu sont refusées.
 - `src/engine/` : pilote UCI, Web Worker et robot
 - `src/stores/` : état Zustand (`boardStore` pour l'arbre affiché, `gameStore` pour la partie,
   `analysisStore` pour les évaluations, `previewStore` pour l'aperçu des suites,
+  `settingsStore` pour les réglages mémorisés,
   `library` pour l'enregistrement, `openingStore` pour les ouvertures, `chesscomStore` et `reportStore` pour les parties importées)
 - `src/audio/` : choix et lecture des sons des coups. Les fichiers sont dans `public/sounds/` (sons libres de Lichess, AGPL v3+) : pour en changer un, remplacer le fichier en gardant son nom
 - `src/ui/` : composants React

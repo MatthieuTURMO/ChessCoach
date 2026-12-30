@@ -1,6 +1,6 @@
 # ChessCoach : passation
 
-État au 30 décembre 2026, après la phase 8 sur 11 (branche `feature/phase8`).
+État au 30 décembre 2026, après la phase 9 sur 11 (branche `feature/phase9`).
 
 Ce document dit où en est le projet et ce qu'il reste à faire. Le fonctionnement pour l'utilisateur est dans `README.md`, l'architecture et les conventions dans `CLAUDE.md`.
 
@@ -20,7 +20,7 @@ Application web 100 % locale, sans serveur ni abonnement, pour un joueur amateur
 
 ## 2. État actuel
 
-- 242 tests unitaires passent et la compilation passe. Les scénarios navigateur des phases 2 à 7 et des sons datent de la fin de la phase 7 ; ils n'ont pas été relancés depuis.
+- 268 tests unitaires passent et la compilation passe. Les scénarios navigateur des phases 2 à 7 et des sons datent de la fin de la phase 7 ; ils n'ont pas été relancés depuis.
 - Phase 8 contrôlée dans Chromium sur la version compilée, avec un vrai Stockfish et des réponses Chess.com et Lichess simulées.
 - Branche `main`, publiée sur un dépôt GitHub public. Chaque push sur `main` déploie le site sur GitHub Pages (`.github/workflows/deploy.yml`, voir `README.md`).
 - Les sons de `public/sounds/` sont bien ceux de Lichess, confirmé par l'utilisateur : `public/sounds/README.md` est exact.
@@ -42,6 +42,7 @@ La liste exacte des fichiers d'une étape s'obtient avec `git show --stat <commi
 | Phase 7 | `e052295` | Reconnaissance des ouvertures, noms français, 33 fiches, statistiques de maîtres | `src/openings/`, `src/stores/openingStore.ts`, `src/ui/panels/OpeningPanel.tsx`, `src/ui/board/OpeningLine.tsx`, `src/ui/useOpening.ts` |
 | Hors phases | PR 1 à 4 | Variante en cause d'un coup, pastilles de verdict, flèches au clic droit, pièces prises et avantage matériel | `src/explain/demo.ts`, `src/config/drawing.ts`, `src/ui/board/knightArrows.ts` |
 | Phase 8 | branche `feature/phase8` | Courbe d'évaluation, analyse proposée en fin de partie, « Rejouer à partir d'ici », analyse par lot, export Lichess | `src/lichess/`, `src/config/lichess.ts`, `src/ui/panels/{EvalChart,ReportOffer,BatchAnalysis,LichessExport}.tsx` |
+| Phase 9 | branche `feature/phase9` | Réglages mémorisés, thèmes d'échiquier et de pièces, historique filtrable, coup au clavier et contrastes | `src/stores/settingsStore.ts`, `src/config/{appearance,history}.ts`, `src/db/history.ts`, `src/ui/appearance.ts`, `src/ui/screens/{SettingsDialog,HistoryScreen}.tsx`, `src/ui/panels/MoveInput.tsx`, `public/pieces/` |
 
 Fichiers modifiés à presque toutes les étapes : `src/ui/screens/BoardScreen.tsx`, `src/i18n/fr.ts`, `src/db/database.ts` et `README.md`.
 
@@ -74,13 +75,13 @@ Les exigences viennent du cahier des charges. Les lignes « Point de départ » 
 
 ### Phase 9 : persistance, historique, thèmes et finitions
 
-- [ ] Mémoriser les réglages. Aujourd'hui, le thème clair/sombre, la barre d'évaluation et le nombre de meilleurs coups reviennent à leur valeur par défaut au rechargement.
-- [ ] Onglet ou écran « Réglages ».
-- [ ] Plusieurs thèmes d'échiquier et de pièces. Vérifier la licence de chaque jeu de pièces.
-- [ ] Coordonnées affichables ou masquables.
-- [ ] Historique des parties plus complet que la liste de l'accueil (recherche, filtres).
-- [ ] Révision de l'accessibilité : clavier et contrastes dans les deux thèmes.
-- Déjà fait : sauvegarde automatique, reprise d'une partie, sons et leur coupure mémorisée.
+Faite, sur la branche `feature/phase9`.
+
+- [x] Réglages mémorisés (`src/stores/settingsStore.ts`), fenêtre « Réglages » (`src/ui/screens/SettingsDialog.tsx`).
+- [x] Cinq échiquiers et quatre jeux de pièces (`src/config/appearance.ts`, licences dans `public/pieces/README.md`), coordonnées masquables.
+- [x] Historique avec recherche et filtres (`src/ui/screens/HistoryScreen.tsx`, `src/db/history.ts`).
+- [x] Accessibilité : coup au clavier (`src/ui/panels/MoveInput.tsx`), onglets, focus au changement d'écran, contrastes vérifiés par les tests.
+- Pas fait : recherche par ouverture dans l'historique, description de l'échiquier pour les lecteurs d'écran.
 - Piste : proposer un export et un import de toutes les données, car vider les données du navigateur efface tout. Ce n'est pas demandé dans le cahier des charges.
 
 ### Phase 10 : « Ma progression » et exercices
@@ -135,4 +136,4 @@ Piste : les déplacer dans le projet avant la phase 8, par exemple dans `tests/e
 
 1. Faire un essai réel de l'export Lichess avec une partie choisie par l'utilisateur : l'envoi la
    publie, donc avec son accord.
-2. Poursuivre avec la phase 9.
+2. Poursuivre avec la phase 10.

@@ -10,9 +10,10 @@ interface Props {
   onOpenBoard(): void;
   onOpenSetup(): void;
   onOpenChesscom(): void;
+  onOpenHistory(): void;
 }
 
-export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom }: Props) {
+export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom, onOpenHistory }: Props) {
   const start = useGameStore((s) => s.start);
   const openBoard = useGameStore((s) => s.openBoard);
 
@@ -35,7 +36,7 @@ export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom }: Props) {
           <p className="mb-3 text-sm text-muted">{t('chesscomHint')}</p>
           <Button onClick={onOpenChesscom}>{t('chesscomOpen')}</Button>
         </section>
-        <SavedGames onOpenBoard={onOpenBoard} />
+        <SavedGames onOpenBoard={onOpenBoard} onOpenHistory={onOpenHistory} />
         <section className="rounded-xl border border-line bg-panel p-5">
           <h2 className="font-semibold">{t('freeBoard')}</h2>
           <p className="mb-3 text-sm text-muted">{t('freeBoardHint')}</p>

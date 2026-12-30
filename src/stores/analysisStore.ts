@@ -12,8 +12,6 @@ import { UciEngine } from '../engine/UciEngine';
 import { createWorkerTransport } from '../engine/workerTransport';
 import type { Game } from './gameStore';
 
-export type BestMovesCount = 0 | 1 | 2 | 3;
-
 export interface AnalysisTarget {
   fen: string;
   /** Positions avant et après le coup à classer. */
@@ -28,15 +26,11 @@ interface AnalysisState {
   /** Évaluation provisoire de la position affichée. */
   live: { key: string; evaluation: PositionEval } | null;
   failed: boolean;
-  showBar: boolean;
-  bestMoves: BestMovesCount;
   follow(target: AnalysisTarget): void;
   stop(): void;
   retry(): void;
   /** Ajoute des évaluations calculées ailleurs, sans remplacer les plus profondes. */
   remember(evals: EvalsByPosition): void;
-  setShowBar(showBar: boolean): void;
-  setBestMoves(count: BestMovesCount): void;
 }
 
 const PRIORITY = { background: 1, displayed: 2, feedback: 3 } as const;
@@ -108,8 +102,6 @@ export function createAnalysisStore(queue: Pick<AnalysisQueue, 'analyze'>) {
       evals: {},
       live: null,
       failed: false,
-      showBar: true,
-      bestMoves: 0,
 
       follow(target) {
         current.abort();
@@ -145,8 +137,6 @@ export function createAnalysisStore(queue: Pick<AnalysisQueue, 'analyze'>) {
           return { evals: merged };
         });
       },
-      setShowBar: (showBar) => set({ showBar }),
-      setBestMoves: (bestMoves) => set({ bestMoves }),
     };
   });
 }

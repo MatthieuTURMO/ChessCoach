@@ -4,7 +4,8 @@ import type { PositionEval } from '../../analysis/evaluation';
 import { localizeSan } from '../../domain/chess/san';
 import { locale, t } from '../../i18n';
 import { useAnalysisStore } from '../../stores/analysisStore';
-import type { BestMovesCount } from '../../stores/analysisStore';
+import { updateSettings, useSettingsStore } from '../../stores/settingsStore';
+import type { BestMovesCount } from '../../stores/settingsStore';
 import { Button } from '../components/Button';
 
 const COUNTS: readonly BestMovesCount[] = [0, 1, 2, 3];
@@ -17,7 +18,8 @@ interface Props {
 
 /** Réglages de l'analyse et meilleures lignes, affichées seulement à la demande. */
 export function EnginePanel({ fen, evaluation }: Props) {
-  const { failed, retry, showBar, setShowBar, bestMoves, setBestMoves } = useAnalysisStore();
+  const { failed, retry } = useAnalysisStore();
+  const { showBar, bestMoves } = useSettingsStore();
   const lines = useMemo(
     () =>
       (evaluation?.lines ?? []).slice(0, bestMoves).map(({ score, pv }) => ({
@@ -34,7 +36,7 @@ export function EnginePanel({ fen, evaluation }: Props) {
           <input
             type="checkbox"
             checked={showBar}
-            onChange={(e) => setShowBar(e.target.checked)}
+            onChange={(e) => updateSettings({ showBar: e.target.checked })}
             className="size-4 accent-accent"
           />
           {t('evalBar')}
@@ -47,7 +49,7 @@ export function EnginePanel({ fen, evaluation }: Props) {
         {t('bestMoves')}
         <select
           value={bestMoves}
-          onChange={(e) => setBestMoves(Number(e.target.value) as BestMovesCount)}
+          onChange={(e) => updateSettings({ bestMoves: Number(e.target.value) as BestMovesCount })}
           className="rounded-md bg-raised px-2 py-1"
         >
           {COUNTS.map((count) => (
