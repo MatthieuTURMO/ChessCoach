@@ -114,7 +114,10 @@ export function Board({ fen, lastUci, orientation, movable, arrows, shapes, onDr
   useLayoutEffect(() => {
     const unwatch = watchKnightArrows(host.current!);
     api.current = Chessground(host.current!, {
-      animation: { duration: 180 },
+      animation: {
+        enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        duration: 180,
+      },
       premovable: { enabled: false },
       draggable: { showGhost: true },
       // Sinon, cliquer une pièce pour jouer effacerait les dessins enregistrés.

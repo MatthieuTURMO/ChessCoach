@@ -89,15 +89,14 @@ Les exigences viennent du cahier des charges. Les lignes « Point de départ » 
 - À prévoir : ouvrir l'onglet dès le clic, sinon le navigateur peut le bloquer. Prévenir l'utilisateur que la partie est envoyée à Lichess.
 - Point de départ : `exportPgn` (`src/domain/pgn/exportPgn.ts`) et `openingOfLine` (`src/openings/game.ts`).
 
-### Phase 9 : persistance, historique, thèmes et finitions
+### Phase 9 : persistance, historique, thèmes et finitions (faite, branche `feature/phase9`)
 
-- [ ] Mémoriser les réglages. Aujourd'hui, le thème clair/sombre, la barre d'évaluation et le nombre de meilleurs coups reviennent à leur valeur par défaut au rechargement.
-- [ ] Onglet ou écran « Réglages ».
-- [ ] Plusieurs thèmes d'échiquier et de pièces. Vérifier la licence de chaque jeu de pièces.
-- [ ] Coordonnées affichables ou masquables.
-- [ ] Historique des parties plus complet que la liste de l'accueil (recherche, filtres).
-- [ ] Révision de l'accessibilité : clavier et contrastes dans les deux thèmes.
-- Déjà fait : sauvegarde automatique, reprise d'une partie, sons et leur coupure mémorisée.
+- [x] Réglages mémorisés (`src/stores/settingsStore.ts`), fenêtre « Réglages » (`src/ui/screens/SettingsDialog.tsx`).
+- [x] Cinq échiquiers et quatre jeux de pièces (`src/config/appearance.ts`, licences dans `public/pieces/README.md`), coordonnées masquables.
+- [x] Historique avec recherche et filtres (`src/ui/screens/HistoryScreen.tsx`, `src/db/history.ts`).
+- [x] Accessibilité : coup au clavier (`src/ui/panels/MoveInput.tsx`), onglets, focus au changement d'écran, contrastes vérifiés par les tests.
+- Développée en parallèle de la phase 8, depuis `main` : la ligne « État » du README est à mettre à jour à la fusion.
+- Pas fait : recherche par ouverture dans l'historique, description de l'échiquier pour les lecteurs d'écran.
 - Piste : proposer un export et un import de toutes les données, car vider les données du navigateur efface tout. Ce n'est pas demandé dans le cahier des charges.
 
 ### Phase 10 : « Ma progression » et exercices

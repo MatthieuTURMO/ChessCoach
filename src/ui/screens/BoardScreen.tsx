@@ -21,17 +21,20 @@ import { PlayerBar } from '../board/PlayerBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
 import { useChesscomStore } from '../../stores/chesscomStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { usePreviewStore } from '../../stores/previewStore';
 import { EnginePanel } from '../panels/EnginePanel';
 import { GameActions } from '../panels/GameActions';
 import { Hint, useHint } from '../panels/Hint';
 import { MoveFeedback } from '../panels/MoveFeedback';
+import { MoveInput } from '../panels/MoveInput';
 import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
 import { OpeningPanel } from '../panels/OpeningPanel';
 import { ReasonLine } from '../panels/ReasonLine';
 import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
+import { moveLabel } from '../format';
 import { resultText, statusText } from '../statusText';
 import { useAnalysis } from '../useAnalysis';
 import { useOpening } from '../useOpening';
@@ -85,7 +88,7 @@ export function BoardScreen() {
       label: kind ? t(kind) : mark.glyph,
     };
   }, [preview, node, verdicts]);
-  const { bestMoves } = analysis;
+  const { bestMoves, showBar } = useSettingsStore();
   const nextUci = preview?.moves[preview.index + 1]?.uci;
   const arrows = useMemo(() => {
     const single = preview ? nextUci : hintUci;
@@ -182,7 +185,7 @@ export function BoardScreen() {
       <section>
         {player(orientation === 'white' ? 'black' : 'white')}
         <div className="flex gap-2">
-          {analyzed && analysis.showBar && (
+          {analyzed && showBar && (
             <EvalBar fen={shown.fen} evaluation={evaluation} orientation={orientation} />
           )}
           <div className="min-w-0 flex-1">
@@ -222,12 +225,20 @@ export function BoardScreen() {
           ) : (
             statusText(status)
           )}
+          {node.san && <span className="sr-only">{t('lastMove', { move: moveLabel(node) })}</span>}
           {node.origin === 'user' && (
             <span className="rounded bg-variation/20 px-2 py-0.5 text-xs text-variation">
               {t('inVariation')}
             </span>
           )}
         </p>
+        )}
+        {!preview && status.kind === 'playing' && !game?.result && (
+          <MoveInput
+            fen={node.fen}
+            canPlay={movable === 'both' || movable === turnOf(node.fen)}
+            onPlay={playMove}
+          />
         )}
         <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
         {feedbackId && (
@@ -245,7 +256,19 @@ export function BoardScreen() {
                   key={name}
                   type="button"
                   role="tab"
+                  id={`tab-${name}`}
+                  aria-controls="tab-panel"
                   aria-selected={tab === name}
+                  tabIndex={tab === name ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                    if (!step) return;
+                    // Sinon, la flèche changerait aussi de coup.
+                    event.stopPropagation();
+                    const next = tabs[(tabs.indexOf(name) + step + tabs.length) % tabs.length]!;
+                    setTab(next);
+                    document.getElementById(`tab-${next}`)?.focus();
+                  }}
                   onClick={() => setTab(name)}
                   className={`rounded-md px-2.5 py-1.5 ${tab === name ? 'bg-raised' : 'text-muted hover:text-ink'}`}
                 >
@@ -263,6 +286,11 @@ export function BoardScreen() {
             </>
           )}
         </div>
+        <div
+          id="tab-panel"
+          {...(tabs.length > 1 && { role: 'tabpanel', 'aria-labelledby': `tab-${tab}` })}
+          className="flex min-h-0 flex-1 flex-col"
+        >
         {tab === 'report' ? (
           <ReportPanel
             id={board.session.id}
@@ -289,6 +317,7 @@ export function BoardScreen() {
         {analyzed && tab === 'moves' && (
           <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
         )}
+        </div>
         <div className="mt-auto space-y-2 border-t border-line p-3">
           {myTurn && status.kind === 'playing' && <Hint {...hint} />}
           <GameActions playing={status.kind === 'playing'} />

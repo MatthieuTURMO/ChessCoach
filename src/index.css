@@ -43,11 +43,11 @@
   --line: #d6d1c6;
   --ink: #24221f;
   --muted: #67625a;
-  --accent: #3f7a2b;
+  --accent: #376e25;
   --on-accent: #ffffff;
   --variation: #1f5fa8;
   --danger: #b3261e;
-  --brilliant: #0b7a70;
+  --brilliant: #086b62;
   --critical: #1f5fa8;
   --inaccuracy: #7d5f00;
   --mistake: #a34f00;
@@ -86,7 +86,7 @@ button:disabled {
   display: flex;
   padding: 0 2px;
   border-radius: 4px;
-  background: #b58863;
+  background: var(--square-dark);
   touch-action: auto;
 }
 .captured piece {
@@ -124,6 +124,27 @@ button:disabled {
 }
 .cg-wrap coords.files coord {
   padding-right: 2px;
+}
+
+/* Thème de l'échiquier : couleurs posées par src/ui/appearance.ts. */
+cg-board {
+  background: repeating-conic-gradient(var(--square-dark) 0 25%, var(--square-light) 0 50%) 0 0 / 25% 25%;
+}
+.cg-wrap coords {
+  opacity: 1;
+}
+.cg-wrap coords.ranks coord:nth-child(n),
+.cg-wrap coords.files coord:nth-child(n) {
+  color: var(--coordinates);
+}
+:root[data-coordinates='off'] coords {
+  display: none;
+}
+
+/* Le contour d'un champ doit se voir (contraste 3:1), contrairement à celui d'un panneau. */
+input,
+textarea {
+  border-color: var(--muted);
 }
 
 /* La pastille de verdict apparaît une fois la pièce arrivée sur sa case. */

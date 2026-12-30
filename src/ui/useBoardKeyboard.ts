@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useBoardStore } from '../stores/boardStore';
 import { useGameStore } from '../stores/gameStore';
 import { usePreviewStore } from '../stores/previewStore';
+import { MOVE_INPUT_ID } from './panels/MoveInput';
 
 export function useBoardKeyboard() {
   useEffect(() => {
@@ -36,6 +37,7 @@ export function useBoardKeyboard() {
         End: store.goToEnd,
         Escape: () => store.draw(store.currentId, []),
         f: store.flip,
+        m: () => document.getElementById(MOVE_INPUT_ID)?.focus(),
       };
       const action = (preview ? previewActions : boardActions)[event.key];
       if (!action) return;
