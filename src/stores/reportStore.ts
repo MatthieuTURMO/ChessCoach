@@ -22,9 +22,35 @@ export interface ReportJob {
 interface ReportState {
   /** Parties en attente, en cours ou en échec, dans l'ordre. */
   jobs: readonly ReportJob[];
+  /** Parties du lot en cours, ou du dernier lot terminé. */
+  batch: readonly string[];
   /** Ajoute une partie à la file ; `load` n'est appelé qu'au moment de l'analyser. */
   enqueue(id: string, load: () => Promise<GameTree>): void;
   cancel(id: string): void;
+  /** Analyse plusieurs parties, suivies ensemble. S'ajoute au lot en cours s'il y en a un. */
+  enqueueBatch(games: readonly { id: string; load: () => Promise<GameTree> }[]): void;
+  /** Annule ce qui reste du lot ; les parties déjà analysées gardent leur rapport. */
+  cancelBatch(): void;
+}
+
+export interface BatchProgress {
+  total: number;
+  /** Parties terminées, échecs compris. */
+  finished: number;
+  failed: number;
+  /** De 0 à 1, partie en cours comprise. */
+  ratio: number;
+}
+
+/** Avancement du lot, ou null s'il n'y en a pas. */
+export function batchProgress({ jobs, batch }: Pick<ReportState, 'jobs' | 'batch'>): BatchProgress | null {
+  if (batch.length === 0) return null;
+  const own = jobs.filter(({ id }) => batch.includes(id));
+  const failed = own.filter(({ status }) => status === 'failed').length;
+  const finished = batch.length - own.length + failed;
+  const current = own.find(({ status }) => status === 'running');
+  const partial = current?.total ? current.done / current.total : 0;
+  return { total: batch.length, finished, failed, ratio: (finished + partial) / batch.length };
 }
 
 export interface Evaluator {
@@ -100,6 +126,7 @@ export function createReportStore(evaluators: () => Evaluator[], now: () => numb
 
     return {
       jobs: [],
+      batch: [],
       enqueue(id, load) {
         const existing = get().jobs.find((job) => job.id === id);
         if (existing && existing.status !== 'failed') return;
@@ -110,8 +137,23 @@ export function createReportStore(evaluators: () => Evaluator[], now: () => numb
         void runNext();
       },
       cancel(id) {
+        set(({ batch }) => ({ batch: batch.filter((other) => other !== id) }));
         if (running?.id === id) running.controller.abort();
         else drop(id);
+      },
+      enqueueBatch(games) {
+        const progress = batchProgress(get());
+        const active = progress !== null && progress.finished < progress.total;
+        const ids = games.map(({ id }) => id);
+        set(({ batch }) => ({ batch: [...new Set([...(active ? batch : []), ...ids])] }));
+        for (const { id, load } of games) get().enqueue(id, load);
+      },
+      cancelBatch() {
+        const { batch, jobs, cancel } = get();
+        const left = jobs.filter(({ id, status }) => batch.includes(id) && status !== 'failed');
+        // Les parties en attente d'abord : sinon la suivante démarrerait aussitôt.
+        for (const { id } of left.filter(({ status }) => status === 'queued')) cancel(id);
+        for (const { id } of left.filter(({ status }) => status === 'running')) cancel(id);
       },
     };
   });

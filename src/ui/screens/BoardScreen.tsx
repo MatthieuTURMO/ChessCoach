@@ -30,6 +30,7 @@ import { MoveList } from '../panels/MoveList';
 import { MoveTools } from '../panels/MoveTools';
 import { OpeningPanel } from '../panels/OpeningPanel';
 import { ReasonLine } from '../panels/ReasonLine';
+import { ReportOffer } from '../panels/ReportOffer';
 import { ReportPanel, useStoredReport } from '../panels/ReportPanel';
 import { PlayFromDialog } from './PlayFromDialog';
 import { resultText, statusText } from '../statusText';
@@ -48,7 +49,8 @@ export function BoardScreen() {
   const board = useBoardStore();
   const { tree, currentId, orientation } = board;
   const { game, botStatus, playMove, undoEdit, redoEdit } = useGameStore();
-  const [playFrom, setPlayFrom] = useState(false);
+  /** Position proposée pour une nouvelle partie contre le robot. */
+  const [playFrom, setPlayFrom] = useState<string | null>(null);
   const node = getNode(tree, currentId);
   const path = useMemo(() => pathTo(tree, currentId), [tree, currentId]);
   const opening = useOpening(path);
@@ -229,6 +231,9 @@ export function BoardScreen() {
           )}
         </p>
         )}
+        {game?.result && tab !== 'report' && tree.nodes[tree.rootId]!.children.length > 0 && (
+          <ReportOffer id={board.session.id} tree={tree} onOpen={() => setTab('report')} />
+        )}
         <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
         {feedbackId && (
           <MoveFeedback tree={tree} nodeId={feedbackId} verdict={verdicts[feedbackId]} />
@@ -268,6 +273,8 @@ export function BoardScreen() {
             id={board.session.id}
             tree={tree}
             side={mySide}
+            currentId={currentId}
+            onReplay={setPlayFrom}
             onSelect={select}
             onOpenIdeas={(id) => {
               select(id);
@@ -287,7 +294,7 @@ export function BoardScreen() {
           <MoveList tree={tree} currentId={currentId} verdicts={verdicts} onSelect={select} />
         )}
         {analyzed && tab === 'moves' && (
-          <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(true)} />
+          <MoveTools canPlay={status.kind === 'playing'} onPlayFrom={() => setPlayFrom(node.fen)} />
         )}
         <div className="mt-auto space-y-2 border-t border-line p-3">
           {myTurn && status.kind === 'playing' && <Hint {...hint} />}
@@ -301,7 +308,7 @@ export function BoardScreen() {
           <p className="hidden text-center text-xs text-muted lg:block">{t('keyboardHint')}</p>
         </div>
       </aside>
-      {playFrom && <PlayFromDialog fen={node.fen} onClose={() => setPlayFrom(false)} />}
+      {playFrom && <PlayFromDialog fen={playFrom} onClose={() => setPlayFrom(null)} />}
     </main>
   );
 }

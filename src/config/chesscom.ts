@@ -10,4 +10,6 @@ export const CHESSCOM = {
   /** Un mois terminé depuis ce délai ne change plus : il n'est plus téléchargé. */
   settledMs: 24 * 3600 * 1000,
   pageSize: 30,
+  /** Parties analysées d'un coup par « Analyser mes dernières parties ». */
+  batchSize: 10,
 } as const;

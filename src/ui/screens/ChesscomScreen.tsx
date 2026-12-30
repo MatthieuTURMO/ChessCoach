@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { formatTimeControl } from '../format';
 import { openingName } from '../useOpening';
 import { AnalyzeButton } from '../panels/AnalyzeButton';
+import { BatchAnalysis } from '../panels/BatchAnalysis';
 
 const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
@@ -169,6 +170,8 @@ function GameLibrary({ username, onOpenBoard }: { username: string; onOpenBoard(
           setLimit(CHESSCOM.pageSize);
         }}
       />
+
+      {accuracies && <BatchAnalysis games={shown} isAnalyzed={(id) => accuracies.has(id)} />}
 
       <p className="text-sm text-muted">
         {games && t('chesscomCount', { shown: shown.length, count: games.length })}

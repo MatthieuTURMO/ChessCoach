@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exportPgn } from '../src/domain/pgn/exportPgn';
 import { gameLine, getNode, movesTo } from '../src/domain/tree/tree';
 import type { Bot, BotPosition } from '../src/engine/BotPlayer';
 import type { Score } from '../src/engine/score';
@@ -58,6 +59,13 @@ describe('mode normal', () => {
     expect(g.bot.requests.at(-1)!.position.moves).toEqual(['e2e4', 'e7e5', 'g1f3']);
     expect(g.state().botStatus).toBe('thinking');
     expect(g.movable()).toBeNull();
+  });
+  it('indique le niveau du robot et la cadence dans le PGN exporté', () => {
+    setup({ playerColor: 'black', levelId: 3, timeControl: { initialMs: 180_000, incrementMs: 2000 } });
+    const pgn = exportPgn(board().tree);
+    expect(pgn).toMatch(/\[White "Stockfish 19 \(niveau 3, env\. \d+ Elo\)"\]/);
+    expect(pgn).toContain('[Black "Moi"]');
+    expect(pgn).toContain('[TimeControl "180+2"]');
   });
   it('laisse le robot commencer quand le joueur a les Noirs', async () => {
     const g = setup({ playerColor: 'black' });
