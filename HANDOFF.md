@@ -89,7 +89,9 @@ Les exigences viennent du cahier des charges. Les lignes « Point de départ » 
 - À prévoir : ouvrir l'onglet dès le clic, sinon le navigateur peut le bloquer. Prévenir l'utilisateur que la partie est envoyée à Lichess.
 - Point de départ : `exportPgn` (`src/domain/pgn/exportPgn.ts`) et `openingOfLine` (`src/openings/game.ts`).
 
-### Phase 9 : persistance, historique, thèmes et finitions (faite, branche `feature/phase9`)
+### Phase 9 : persistance, historique, thèmes et finitions
+
+Faite, sur la branche `feature/phase9`.
 
 - [x] Réglages mémorisés (`src/stores/settingsStore.ts`), fenêtre « Réglages » (`src/ui/screens/SettingsDialog.tsx`).
 - [x] Cinq échiquiers et quatre jeux de pièces (`src/config/appearance.ts`, licences dans `public/pieces/README.md`), coordonnées masquables.

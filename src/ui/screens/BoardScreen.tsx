@@ -233,6 +233,7 @@ export function BoardScreen() {
           )}
         </p>
         )}
+        <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
         {!preview && status.kind === 'playing' && !game?.result && (
           <MoveInput
             fen={node.fen}
@@ -240,7 +241,6 @@ export function BoardScreen() {
             onPlay={playMove}
           />
         )}
-        <OpeningLine found={opening} onOpen={analyzed ? () => setTab('opening') : null} />
         {feedbackId && (
           <MoveFeedback tree={tree} nodeId={feedbackId} verdict={verdicts[feedbackId]} />
         )}
