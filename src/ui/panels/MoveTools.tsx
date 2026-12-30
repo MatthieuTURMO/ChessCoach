@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { exportPgn, lineText, pgnFileName } from '../../domain/pgn/exportPgn';
-import { getNode, isOnMainline } from '../../domain/tree/tree';
+import { gameLine, getNode, isOnMainline } from '../../domain/tree/tree';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import { useBoardStore } from '../../stores/boardStore';
 import { canDelete, useGameStore } from '../../stores/gameStore';
 import { Button } from '../components/Button';
+import { useOpening } from '../useOpening';
 import { NAG_STYLES, QUALITY_NAGS } from '../verdictStyles';
+import { LichessExport } from './LichessExport';
 
 interface Props {
   /** La partie peut continuer dans la position affichée. */
@@ -25,6 +27,9 @@ export function MoveTools({ canPlay, onPlayFrom }: Props) {
   const onMainline = isOnMainline(tree, currentId);
   const next = node.children.map((id) => getNode(tree, id));
 
+  const opening = useOpening(useMemo(() => gameLine(tree), [tree]))?.opening;
+  const pgn = () => exportPgn(tree, opening);
+
   const copy = (text: string) => {
     navigator.clipboard.writeText(text).then(
       () => setMessage('copied'),
@@ -34,7 +39,7 @@ export function MoveTools({ canPlay, onPlayFrom }: Props) {
 
   const download = () => {
     const url = URL.createObjectURL(
-      new Blob([exportPgn(tree)], { type: 'application/x-chess-pgn' }),
+      new Blob([pgn()], { type: 'application/x-chess-pgn' }),
     );
     const link = document.createElement('a');
     link.href = url;
@@ -109,17 +114,22 @@ export function MoveTools({ canPlay, onPlayFrom }: Props) {
       </details>
       <details name="tools" onToggle={() => setMessage(null)}>
         <summary className="cursor-pointer px-4 py-2 font-medium">{t('positionTools')}</summary>
-        <div className="grid grid-cols-2 gap-2 px-4 pb-3">
+        <div className="grid grid-cols-2 gap-2 overflow-y-auto px-4 pb-3 lg:max-h-64">
           <Button variant="primary" className="col-span-2" disabled={!canPlay} onClick={onPlayFrom}>
             {t('playFromHere')}
           </Button>
-          <Button onClick={() => copy(exportPgn(tree))}>{t('copyPgn')}</Button>
+          <Button onClick={() => copy(pgn())}>{t('copyPgn')}</Button>
           <Button onClick={download}>{t('downloadPgn')}</Button>
           <Button onClick={() => copy(node.fen)}>{t('copyFen')}</Button>
           <Button disabled={isStart} onClick={() => copy(lineText(tree, currentId))}>
             {t('copyLine')}
           </Button>
           <p role="status" className="col-span-2 text-xs text-muted">{message && t(message)}</p>
+          <LichessExport
+            key={board.session.id}
+            pgn={pgn}
+            disabled={getNode(tree, tree.rootId).children.length === 0}
+          />
         </div>
       </details>
     </div>

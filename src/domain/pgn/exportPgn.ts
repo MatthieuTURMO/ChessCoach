@@ -22,8 +22,11 @@ export function treeResult(tree: GameTree): string {
   return pgnResult(resultFromStatus(gameStatus(fens)));
 }
 
-/** PGN complet : en-têtes, variantes, commentaires, annotations, dessins et horloges. */
-export function exportPgn(tree: GameTree): string {
+/**
+ * PGN complet : en-têtes, variantes, commentaires, annotations, dessins et horloges.
+ * `opening` remplace l'ouverture d'origine : le code et le nom restent ainsi cohérents.
+ */
+export function exportPgn(tree: GameTree, opening?: { eco: string; name: string } | null): string {
   const { Event, Site, Date: date, Round, White, Black, Result: _result, ...others } = tree.headers;
   const headers = new Map<string, string>([
     ['Event', Event ?? '?'],
@@ -35,6 +38,10 @@ export function exportPgn(tree: GameTree): string {
     ['Result', treeResult(tree)],
     ...Object.entries(others),
   ]);
+  if (opening) {
+    headers.set('ECO', opening.eco);
+    headers.set('Opening', opening.name);
+  }
   if (tree.initialFen !== INITIAL_FEN) {
     headers.set('SetUp', '1');
     headers.set('FEN', tree.initialFen);

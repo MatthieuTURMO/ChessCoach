@@ -98,6 +98,15 @@ describe('export PGN', () => {
     expect(again.initialFen).toBe(tree.initialFen);
     expect(gameLine(again)).toHaveLength(2);
   });
+  it('ajoute l’ouverture reconnue et garde le lien Chess.com', () => {
+    const source = only('[ECO "A00"]\n[Link "https://www.chess.com/game/live/1"]\n\n1. e4 c5 *');
+    const pgn = exportPgn(source, { eco: 'B20', name: 'Sicilian Defense' });
+    expect(only(pgn).headers).toMatchObject({
+      ECO: 'B20', Opening: 'Sicilian Defense', Link: 'https://www.chess.com/game/live/1',
+    });
+    expect(exportPgn(source, null)).toContain('[ECO "A00"]');
+    expect(exportPgn(source)).not.toContain('[Opening');
+  });
   it('copie une variante depuis son premier coup', () => {
     const tree = only(ANNOTATED);
     expect(lineText(tree, bySan(tree, 'c5')[0]!.id)).toBe('1... c5 2. Nf3 d6');

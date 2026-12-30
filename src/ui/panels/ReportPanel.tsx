@@ -7,7 +7,7 @@ import { playUci, turnOf } from '../../domain/chess/position';
 import type { Color } from '../../domain/chess/position';
 import { localizeSan } from '../../domain/chess/san';
 import { treeResult } from '../../domain/pgn/exportPgn';
-import { gameLine } from '../../domain/tree/tree';
+import { gameLine, lastGameAncestor } from '../../domain/tree/tree';
 import type { GameTree, NodeId } from '../../domain/tree/types';
 import { locale, t } from '../../i18n';
 import { outcomeFor, timeSummary, turningPoints } from '../../report/report';
@@ -20,6 +20,7 @@ import { formatSeconds } from '../format';
 import { openingName, useOpening } from '../useOpening';
 import { VERDICT_STYLES } from '../verdictStyles';
 import { AnalyzeButton } from './AnalyzeButton';
+import { EvalChart } from './EvalChart';
 
 const KINDS: readonly MoveClass[] = [
   'brilliant', 'critical', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder',
@@ -30,13 +31,16 @@ interface Props {
   tree: GameTree;
   /** Camp de l'utilisateur, s'il est connu. */
   side: Color;
+  currentId: NodeId;
   onSelect(id: NodeId): void;
+  /** Nouvelle partie contre le robot depuis cette position. */
+  onReplay(fen: string): void;
   /** Affiche la fiche de l'ouverture à la position donnée. */
   onOpenIdeas(id: NodeId): void;
 }
 
 /** Rapport de la partie jouée : précision, moments décisifs et gestion du temps. */
-export function ReportPanel({ id, tree, side, onSelect, onOpenIdeas }: Props) {
+export function ReportPanel({ id, tree, side, currentId, onSelect, onReplay, onOpenIdeas }: Props) {
   const report = useLiveQuery(() => db.reports.get(id), [id]);
   const [color, setColor] = useState(side);
   useEffect(() => setColor(side), [id, side]);
@@ -105,6 +109,15 @@ export function ReportPanel({ id, tree, side, onSelect, onOpenIdeas }: Props) {
         </tbody>
       </table>
 
+      <Section title={t('evalChart')}>
+        <EvalChart
+          report={report}
+          line={line}
+          currentId={lastGameAncestor(tree, currentId)}
+          onSelect={onSelect}
+        />
+      </Section>
+
       <Section title={t(outcome === 'loss' ? 'whereLost' : 'keyMoments')}>
         {turning.lostWhileFine && <p className="mb-2">{t('lostWhileFine')}</p>}
         {turning.moments.length === 0 && <p className="text-muted">{t('noMoments')}</p>}
@@ -139,6 +152,9 @@ export function ReportPanel({ id, tree, side, onSelect, onOpenIdeas }: Props) {
                     <strong className="text-ink">{localizeSan(best.san, locale)}</strong>
                   </p>
                 )}
+                <Button className="mt-2 py-1" onClick={() => onReplay(line[index]!.fen)}>
+                  {t('replayFromHere')}
+                </Button>
               </li>
             );
           })}
