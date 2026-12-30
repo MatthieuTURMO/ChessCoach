@@ -11,9 +11,10 @@ interface Props {
   onOpenSetup(): void;
   onOpenChesscom(): void;
   onOpenHistory(): void;
+  onOpenProgress(): void;
 }
 
-export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom, onOpenHistory }: Props) {
+export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom, onOpenHistory, onOpenProgress }: Props) {
   const start = useGameStore((s) => s.start);
   const openBoard = useGameStore((s) => s.openBoard);
 
@@ -35,6 +36,11 @@ export function Home({ onOpenBoard, onOpenSetup, onOpenChesscom, onOpenHistory }
           <h2 className="font-semibold">{t('chesscomGames')}</h2>
           <p className="mb-3 text-sm text-muted">{t('chesscomHint')}</p>
           <Button onClick={onOpenChesscom}>{t('chesscomOpen')}</Button>
+        </section>
+        <section className="rounded-xl border border-line bg-panel p-5">
+          <h2 className="font-semibold">{t('progress')}</h2>
+          <p className="mb-3 text-sm text-muted">{t('progressHint')}</p>
+          <Button onClick={onOpenProgress}>{t('progressOpen')}</Button>
         </section>
         <SavedGames onOpenBoard={onOpenBoard} onOpenHistory={onOpenHistory} />
         <section className="rounded-xl border border-line bg-panel p-5">

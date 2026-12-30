@@ -196,6 +196,7 @@ export function explainMove(input: ExplanationInput): Explanation {
         motif: fact.motif,
         theme: themeOf(fact.motif, input.fenBefore),
         text: describeFact(fact, about, context),
+        ...('tactic' in fact && fact.tactic && { tactic: fact.tactic.kind }),
         ...(demo && { demo }),
       };
     }),

@@ -1,6 +1,6 @@
 # ChessCoach : passation
 
-État au 30 décembre 2026, après la phase 9 sur 11 (branche `feature/phase9`).
+État au 30 décembre 2026, après la phase 10 sur 11 (branche `feature/phase10`).
 
 Ce document dit où en est le projet et ce qu'il reste à faire. Le fonctionnement pour l'utilisateur est dans `README.md`, l'architecture et les conventions dans `CLAUDE.md`.
 
@@ -43,6 +43,7 @@ La liste exacte des fichiers d'une étape s'obtient avec `git show --stat <commi
 | Hors phases | PR 1 à 4 | Variante en cause d'un coup, pastilles de verdict, flèches au clic droit, pièces prises et avantage matériel | `src/explain/demo.ts`, `src/config/drawing.ts`, `src/ui/board/knightArrows.ts` |
 | Phase 8 | branche `feature/phase8` | Courbe d'évaluation, analyse proposée en fin de partie, « Rejouer à partir d'ici », analyse par lot, export Lichess | `src/lichess/`, `src/config/lichess.ts`, `src/ui/panels/{EvalChart,ReportOffer,BatchAnalysis,LichessExport}.tsx` |
 | Phase 9 | branche `feature/phase9` | Réglages mémorisés, thèmes d'échiquier et de pièces, historique filtrable, coup au clavier et contrastes | `src/stores/settingsStore.ts`, `src/config/{appearance,history}.ts`, `src/db/history.ts`, `src/ui/appearance.ts`, `src/ui/screens/{SettingsDialog,HistoryScreen}.tsx`, `src/ui/panels/MoveInput.tsx`, `public/pieces/` |
+| Phase 10 | branche `feature/phase10` | Page « Ma progression » et exercices tirés des gaffes | `src/progress/`, `src/config/progress.ts`, `src/stores/{progressStore,exerciseStore}.ts`, `src/ui/screens/ProgressScreen.tsx`, `src/ui/panels/{AccuracyChart,ExercisePanel}.tsx` |
 
 Fichiers modifiés à presque toutes les étapes : `src/ui/screens/BoardScreen.tsx`, `src/i18n/fr.ts`, `src/db/database.ts` et `README.md`.
 
@@ -84,17 +85,14 @@ Faite, sur la branche `feature/phase9`.
 - Pas fait : recherche par ouverture dans l'historique, description de l'échiquier pour les lecteurs d'écran.
 - Piste : proposer un export et un import de toutes les données, car vider les données du navigateur efface tout. Ce n'est pas demandé dans le cahier des charges.
 
-### Phase 10 : « Ma progression » et exercices
+### Phase 10 : « Ma progression » et exercices (faite)
 
-- [ ] Page alimentée par toutes les parties analysées, contre le robot et Chess.com.
-- [ ] Précision moyenne dans le temps.
-- [ ] Répartition des erreurs par thème (tactique, positionnel, ouverture, finale, temps).
-- [ ] Ouvertures les plus jouées et taux de réussite.
-- [ ] Exercices « trouve le bon coup » à partir des gaffes de l'utilisateur.
-- [ ] Erreurs récurrentes, par exemple « tu laisses souvent des pièces en prise en blitz ».
-- Point de départ : chaque faute du rapport porte déjà `theme`, `motif`, `bestUci` et le temps du coup. L'ouverture des parties Chess.com est dans la table `chesscomOpenings`.
-- Manque : le rapport ne contient ni le camp de l'utilisateur, ni la cadence, ni l'ouverture, ni la position. Il faut les retrouver dans `games`, `chesscomGames` et `chesscomPgns`, ou les ajouter au rapport avec une nouvelle version de la base et une solution pour les rapports existants.
-- À décider : accepter plusieurs bonnes réponses dans un exercice quand les premiers choix du moteur se valent.
+- Tout est fait : précision dans le temps, erreurs par thème, erreurs récurrentes, ouvertures, exercices.
+- Fichiers : `src/progress/progress.ts`, `src/stores/{progressStore,exerciseStore}.ts`, `src/ui/screens/ProgressScreen.tsx`, `src/ui/panels/{AccuracyChart,ExercisePanel}.tsx`, `src/config/progress.ts`.
+- Camp, cadence et ouverture sont retrouvés à la lecture dans `games`, `chesscomGames` et `chesscomOpenings` : la version de la base n'a pas changé.
+- `MoveReport.tactic` est nouveau. Les anciens rapports sont complétés à l'ouverture de la page, d'après les évaluations en cache.
+- Un exercice accepte tout coup que `classifyMove` ne juge pas fautif.
+- Non fait, car non demandé : mémoriser les exercices réussis, filtrer la page par cadence.
 
 ### Phase 11 (facultative) : explications enrichies par un LLM
 
@@ -136,4 +134,4 @@ Piste : les déplacer dans le projet avant la phase 8, par exemple dans `tests/e
 
 1. Faire un essai réel de l'export Lichess avec une partie choisie par l'utilisateur : l'envoi la
    publie, donc avec son accord.
-2. Poursuivre avec la phase 10.
+2. Demander à l'utilisateur s'il veut la phase 11, facultative.

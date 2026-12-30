@@ -9,11 +9,12 @@ import { BoardScreen } from './screens/BoardScreen';
 import { ChesscomScreen } from './screens/ChesscomScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { Home } from './screens/Home';
+import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsDialog } from './screens/SettingsDialog';
 import { SetupScreen } from './screens/SetupScreen';
 
 export function App() {
-  const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom' | 'history'>('home');
+  const [screen, setScreen] = useState<'home' | 'board' | 'setup' | 'chesscom' | 'history' | 'progress'>('home');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const theme = useSettingsStore((s) => s.theme);
   const saveFailed = useSaveStatus((s) => s.failed);
@@ -61,9 +62,11 @@ export function App() {
           onOpenSetup={() => setScreen('setup')}
           onOpenChesscom={() => setScreen('chesscom')}
           onOpenHistory={() => setScreen('history')}
+          onOpenProgress={() => setScreen('progress')}
         />
       )}
       {screen === 'chesscom' && <ChesscomScreen onOpenBoard={openBoard} />}
+      {screen === 'progress' && <ProgressScreen />}
       {screen === 'board' && <BoardScreen />}
       {screen === 'setup' && <SetupScreen onOpenBoard={openBoard} />}
       {screen === 'history' && <HistoryScreen onOpenBoard={openBoard} />}
