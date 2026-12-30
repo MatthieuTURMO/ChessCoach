@@ -50,6 +50,14 @@ Avec Claude Code, le sous-agent `secret-guard` (`.claude/agents/`) relit en plus
 avant chaque commit pour repérer ce que les motifs ne voient pas (données personnelles, chemins
 locaux, parties privées), et un hook de `.claude/settings.json` lance le même scanner.
 
+## Pièces prises
+
+Dans tous les modes, chaque joueur a à côté de son nom les pièces qu'il a prises, et le joueur en
+avance son avantage matériel (« +1 » pour un pion). Valeurs : pion 1, cavalier et fou 3, tour 5,
+dame 9 (`PIECE_VALUE` dans `src/domain/chess/exchange.ts`). L'affichage suit la position montrée, y
+compris dans une variante. L'avantage compte le matériel sur l'échiquier : une promotion le modifie
+sans qu'aucune pièce ne soit prise.
+
 ## Dessiner sur l'échiquier
 
 Dans tous les modes, y compris pendant une partie normale contre le robot, un glisser au clic droit

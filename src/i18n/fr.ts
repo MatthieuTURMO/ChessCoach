@@ -25,6 +25,8 @@ export const fr = {
   newGame: 'Nouvelle partie',
   newGameHint: 'Joue contre Stockfish au niveau de ton choix.',
   color: 'Couleur',
+  capturedPieces: 'Pièces prises : {list}',
+  materialLead: 'Avantage matériel : +{points}',
   white: 'Blancs',
   black: 'Noirs',
   random: 'Aléatoire',

@@ -80,6 +80,29 @@ button:disabled {
   height: 100%;
 }
 
+/* Pièces prises, à côté du nom du joueur. Le fond garde les deux couleurs lisibles
+   dans les deux thèmes ; les pièces d'un même type se chevauchent. */
+.cg-wrap.captured {
+  display: flex;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: #b58863;
+  touch-action: auto;
+}
+.captured piece {
+  position: static;
+  width: 1rem;
+  height: 1rem;
+  will-change: auto;
+}
+.captured .pawn + .pawn,
+.captured .knight + .knight,
+.captured .bishop + .bishop,
+.captured .rook + .rook,
+.captured .queen + .queen {
+  margin-left: -0.55rem;
+}
+
 /* Chessground décale les coordonnées en pixels fixes, ce qui les fait sortir des
    petits échiquiers. On les aligne sur les cases : rangées en haut à gauche,
    colonnes en bas à droite. */

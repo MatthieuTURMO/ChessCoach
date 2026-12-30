@@ -1,5 +1,6 @@
 import type { Chess } from 'chessops/chess';
-import type { Role, Square } from 'chessops/types';
+import { ROLES } from 'chessops/types';
+import type { Color, Role, Square } from 'chessops/types';
 import { positionFromFen } from './position';
 
 export const PIECE_VALUE: Record<Role, number> = {
@@ -48,4 +49,23 @@ export function materialBalance(fen: string): number {
     balance += piece.color === 'white' ? PIECE_VALUE[piece.role] : -PIECE_VALUE[piece.role];
   }
   return balance;
+}
+
+/**
+ * Pièces prises par chaque camp, de la moins chère à la plus chère. `fens` : positions
+ * successives. On compare coup par coup : un pion promu n'est pas une pièce prise.
+ */
+export function capturedPieces(fens: readonly string[]): Record<Color, Role[]> {
+  const taken: Record<Color, Role[]> = { white: [], black: [] };
+  const positions = fens.map(positionFromFen);
+  positions.slice(1).forEach((after, i) => {
+    const before = positions[i]!;
+    const victim = before.turn === 'white' ? 'black' : 'white';
+    const role = ROLES.find(
+      (r) => after.board.pieces(victim, r).size() < before.board.pieces(victim, r).size(),
+    );
+    if (role) taken[before.turn].push(role);
+  });
+  const byRole = (a: Role, b: Role) => ROLES.indexOf(a) - ROLES.indexOf(b);
+  return { white: taken.white.sort(byRole), black: taken.black.sort(byRole) };
 }

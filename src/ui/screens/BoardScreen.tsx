@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { engineArrows, toArrow } from '../../analysis/arrows';
 import { classifyTree } from '../../analysis/classify';
 import { levelById } from '../../config/levels';
+import { capturedPieces, materialBalance } from '../../domain/chess/exchange';
 import { gameStatus, turnOf } from '../../domain/chess/position';
 import type { Color } from '../../domain/chess/position';
 import type { NodeId, Shape } from '../../domain/tree/types';
@@ -123,18 +124,28 @@ export function BoardScreen() {
     path.findLast((n) => n.clockMs !== undefined && turnOf(n.fen) !== color)
       ?.clockMs;
 
+  // En aperçu, la suite du coup joué part de la position d'après ce coup, les autres de celle d'avant.
+  const captured = useMemo(() => {
+    if (!preview) return capturedPieces(path.map((n) => n.fen));
+    const commented = pathTo(tree, preview.nodeId);
+    const base = preview.line === 'played' ? commented : commented.slice(0, -1);
+    return capturedPieces([...base, ...preview.moves.slice(0, preview.index + 1)].map((n) => n.fen));
+  }, [tree, path, preview]);
+  const balance = useMemo(() => materialBalance(shown.fen), [shown.fen]);
+
   const player = (color: Color) => {
+    const material = { captured: captured[color], advantage: color === 'white' ? balance : -balance };
     if (!game) {
       const name = tree.headers[color === 'white' ? 'White' : 'Black'];
       const elo = tree.headers[color === 'white' ? 'WhiteElo' : 'BlackElo'];
-      if (!name) return null;
       return (
         <PlayerBar
           leftMs={leftMs(color)}
           color={color}
-          name={elo && elo !== '?' ? `${name} (${elo})` : name}
+          name={name && elo && elo !== '?' ? `${name} (${elo})` : name || t(color)}
           clock={null}
           thinking={false}
+          {...material}
         />
       );
     }
@@ -146,6 +157,7 @@ export function BoardScreen() {
         name={isBot ? t('bot', { name: level.name[locale], elo: level.elo }) : t('you')}
         clock={game.clock}
         thinking={isBot && botStatus === 'thinking'}
+        {...material}
       />
     );
   };
